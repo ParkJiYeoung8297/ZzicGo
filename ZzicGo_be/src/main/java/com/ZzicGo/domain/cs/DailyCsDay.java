@@ -28,9 +28,16 @@ public class DailyCsDay {
     private String review;
 
     public DailyCsDay(LocalDate date, LocalDateTime scheduledAt, boolean generationCompleted) {
+        this(date, scheduledAt, generationCompleted, null, null);
+    }
+
+    public DailyCsDay(LocalDate date, LocalDateTime scheduledAt, boolean generationCompleted,
+                      String introduction, String review) {
         this.date = date;
         this.scheduledAt = scheduledAt;
         this.generationCompleted = generationCompleted;
+        this.introduction = introduction;
+        this.review = review;
         this.createdAt = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
     }
     public void setGenerationCompleted(boolean completed) { this.generationCompleted = completed; }
