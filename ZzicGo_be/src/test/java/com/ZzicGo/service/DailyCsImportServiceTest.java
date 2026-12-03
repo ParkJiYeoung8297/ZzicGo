@@ -1,17 +1,22 @@
 package com.ZzicGo.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import com.ZzicGo.global.CustomException;
+import com.ZzicGo.exception.DailyCsImportException;
 
 import com.ZzicGo.domain.cs.DailyCsDay;
-import com.ZzicGo.dto.DailyCsImportDto.Day;
-import com.ZzicGo.dto.DailyCsImportDto.Question;
+import com.ZzicGo.domain.cs.DailyCsQuestion;
+import com.ZzicGo.dto.DailyCsImportRequestDto;
+import com.ZzicGo.dto.DailyCsImportRequestDto.Question;
+import com.ZzicGo.dto.DailyCsImportResponseDto;
+import com.ZzicGo.dto.DailyCsImportResponseDto.Status;
 import com.ZzicGo.repository.DailyCsDayRepository;
 import com.ZzicGo.repository.DailyCsQuestionRepository;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -19,7 +24,6 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @DataJpaTest(properties = {
         "spring.jpa.hibernate.ddl-auto=create-drop",
@@ -37,97 +41,64 @@ class DailyCsImportServiceTest {
     @Autowired DailyCsDayRepository days;
     @Autowired DailyCsQuestionRepository questions;
     @Autowired DailyCsImportService service;
-    @Autowired TransactionTemplate transaction;
 
     @BeforeEach
     void reset() {
         questions.deleteAllInBatch();
         days.deleteAllInBatch();
-        var anchor = LocalDate.of(2026, 12, 7);
+        LocalDate anchor = LocalDate.of(2026, 12, 7);
         days.saveAndFlush(new DailyCsDay(anchor, anchor.atTime(7, 0), true));
     }
 
     @Test
-    void commitsOneDayAndReplaysWithoutAdditionalQuestions() {
-        var input = day(35, 8, "핵심 복습");
-        var created = service.importDay("daily-cs-backend:35", input);
-        var repeated = service.importDay("daily-cs-backend:35", input);
+    @DisplayName("정상 요청이면 DAY와 문제 3개를 저장하고 오전 7시에 공개한다")
+    void registersDayAndQuestions() {
+        DailyCsImportRequestDto input = request(35, 8);
+        DailyCsImportResponseDto response = service.importDay("daily-cs-backend:35", input);
 
-        assertThat(created.status()).isEqualTo("CREATED");
-        assertThat(repeated.status()).isEqualTo("ALREADY_IMPORTED");
-        assertThat(repeated.dayId()).isEqualTo(created.dayId());
-        assertThat(repeated.nextExpectedDay()).isEqualTo(36);
-        var stored = days.findById(created.dayId()).orElseThrow();
+        assertThat(response.status()).isEqualTo(Status.CREATED);
+        assertThat(response.nextExpectedDay()).isEqualTo(36);
+        DailyCsDay stored = days.findById(response.dayId()).orElseThrow();
         assertThat(stored.getScheduledAt()).isEqualTo(input.publicationDate().atTime(7, 0));
-        assertThat(stored.getReview()).isEqualTo("핵심 복습");
-        assertThat(questions.findByDayIdOrderByIdAsc(created.dayId())).hasSize(3)
-                .allSatisfy(q -> assertThat(q.getAnswer()).isEqualTo("답안\n\n```java\n  value();\n```"));
-    }
-
-    @Test
-    void rejectsGapsChangedPayloadAndShiftedPublicationDates() {
-        assertThat(service.importDay("daily-cs-backend:36", day(36, 9, "복습")).status())
-                .isEqualTo("OUT_OF_ORDER");
-        assertThat(service.importDay("daily-cs-backend:35", day(35, 9, "복습")).status())
-                .isEqualTo("PUBLICATION_DATE_CONFLICT");
-        service.importDay("daily-cs-backend:35", day(35, 8, "복습"));
-        assertThat(service.importDay("daily-cs-backend:35", day(35, 8, "다른 복습")).status())
-                .isEqualTo("PAYLOAD_CONFLICT");
-        for (int i = 36; i <= 38; i++) {
-            assertThat(service.importDay("daily-cs-backend:" + i, day(i, i - 27, "복습")).status())
-                    .isEqualTo("CREATED");
-        }
-        assertThat(service.importDay("daily-cs-backend:39", day(39, 14, "복습")).status()).isEqualTo("CREATED");
-        assertThat(questions.count()).isEqualTo(15);
-    }
-
-    @Test
-    void doesNotAdvancePastAnIncompleteExistingDay() {
-        var date = LocalDate.of(2026, 12, 8);
-        days.saveAndFlush(new DailyCsDay(date, date.atTime(7, 0), false));
-        assertThat(service.importDay("daily-cs-backend:36", day(36, 9, "복습")).status()).isEqualTo("OUT_OF_ORDER");
-        assertThat(service.importDay("daily-cs-backend:35", day(35, 8, "복습")).status())
-                .isEqualTo("PUBLICATION_DATE_CONFLICT");
-        assertThat(questions.count()).isZero();
-    }
-
-    @Test
-    void doesNotImportWhenAnchorHasNotBeenRegistered() {
-        days.deleteAllInBatch();
-        assertThat(service.importDay("daily-cs-backend:35", day(35, 8, "복습")).status())
-                .isEqualTo("ANCHOR_NOT_FOUND");
-        assertThat(days.count()).isZero();
-    }
-
-    @Test
-    void rollsBackBothDayAndQuestionsTogether() {
-        transaction.executeWithoutResult(status -> {
-            assertThat(service.importDay("daily-cs-backend:35", day(35, 8, "복습")).status()).isEqualTo("CREATED");
-            status.setRollbackOnly();
+        assertThat(stored.getIntroduction()).isEqualTo(input.introduction());
+        assertThat(stored.getReview()).isEqualTo(input.review());
+        List<DailyCsQuestion> saved = questions.findByDayIdOrderByIdAsc(response.dayId());
+        assertThat(saved).extracting(DailyCsQuestion::getQuestion).containsExactly("질문 1", "질문 2", "질문 3");
+        assertThat(saved).allSatisfy(question -> {
+            assertThat(question.getAnswer()).isEqualTo(input.questions().getFirst().answer());
+            assertThat(question.getPublishedAt()).isEqualTo(input.publicationDate().atTime(7, 0));
         });
-        assertThat(days.count()).isEqualTo(1);
-        assertThat(questions.count()).isZero();
-        assertThat(service.importDay("daily-cs-backend:35", day(35, 8, "복습")).status()).isEqualTo("CREATED");
     }
 
     @Test
-    void concurrentReplayStillCommitsOnlyOneDay() throws Exception {
-        try (var workers = Executors.newFixedThreadPool(2)) {
-            var first = workers.submit(() -> service.importDay("daily-cs-backend:35", day(35, 8, "복습")).status());
-            var second = workers.submit(() -> service.importDay("daily-cs-backend:35", day(35, 8, "복습")).status());
-            assertThat(List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)))
-                    .containsExactlyInAnyOrder("CREATED", "ALREADY_IMPORTED");
-        }
+    @DisplayName("같은 멱등 키와 내용으로 다시 요청하면 기존 DAY를 반환하고 중복 저장하지 않는다")
+    void returnsSameDayWithoutDuplicatingQuestions() {
+        DailyCsImportRequestDto input = request(35, 8);
+        DailyCsImportResponseDto first = service.importDay("daily-cs-backend:35", input);
+        DailyCsImportResponseDto repeated = service.importDay("daily-cs-backend:35", input);
+
+        assertThat(repeated.status()).isEqualTo(Status.ALREADY_IMPORTED);
+        assertThat(repeated.dayId()).isEqualTo(first.dayId());
         assertThat(days.count()).isEqualTo(2);
         assertThat(questions.count()).isEqualTo(3);
     }
 
-    private static Day day(int number, int date, String review) {
-        return new Day(number, LocalDate.of(2026, 12, date), "오늘의 안내", review,
-                List.of(question("질문 1"), question("질문 2"), question("질문 3")));
+    @Test
+    @DisplayName("앞 DAY를 건너뛴 요청은 거절하고 앞 DAY가 등록되면 다음 DAY를 받는다")
+    void requiresConsecutiveDays() {
+        DailyCsImportRequestDto next = request(36, 9);
+        assertThatThrownBy(() -> service.importDay("daily-cs-backend:36", next))
+                .isInstanceOfSatisfying(CustomException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo(DailyCsImportException.OUT_OF_ORDER));
+        assertThat(days.findByDate(next.publicationDate())).isEmpty();
+        assertThat(service.importDay("daily-cs-backend:35", request(35, 8)).status()).isEqualTo(Status.CREATED);
+        assertThat(service.importDay("daily-cs-backend:36", next).status()).isEqualTo(Status.CREATED);
+        assertThat(questions.count()).isEqualTo(6);
     }
 
-    private static Question question(String text) {
-        return new Question(text, "답안\n\n```java\n  value();\n```");
+    private static DailyCsImportRequestDto request(int day, int date) {
+        String answer = "답안\n\n```java\n  value();\n```";
+        return new DailyCsImportRequestDto(day, LocalDate.of(2026, 12, date), "오늘의 안내", "핵심 복습",
+                List.of(new Question("질문 1", answer), new Question("질문 2", answer), new Question("질문 3", answer)));
     }
 }

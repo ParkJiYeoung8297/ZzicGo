@@ -3,6 +3,7 @@ package com.ZzicGo.global;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -28,6 +29,13 @@ public class GlobalExceptionHandler {
                 );
     }
 
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<CustomResponse<Void>> handleMalformedPayload(
+            HttpMessageNotReadableException ex
+    ) {
+        return handleCustomException(new CustomException(GeneralErrorCode.BAD_REQUEST_400));
+    }
 
     // 그 외의 정의되지 않은 모든 예외 처리
     @ExceptionHandler({Exception.class})
