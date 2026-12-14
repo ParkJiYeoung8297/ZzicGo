@@ -42,6 +42,11 @@ export async function finishAdminGoogleLogin({ request }: LoaderFunctionArgs) {
   return redirect(`${PATH.ADMIN_LOGIN}?error=${errors.get(errorCode ?? "") ?? "unavailable"}`);
 }
 
+// 관리자 화면 진입 가드(UX용). 실제 보호는 서버의 관리자 API가 세션으로 검증한다.
+export function requireAdminSession() {
+  return sessionStorage.getItem(adminSessionKey) ? null : redirect(PATH.ADMIN_LOGIN);
+}
+
 function requestAdminLogin(request: Request) {
   return fetch(`${adminApi}/login`, {
     method: "POST",
