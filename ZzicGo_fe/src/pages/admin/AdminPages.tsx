@@ -198,7 +198,7 @@ export function AdminMembersPage() {
             </select>
           </div>
         </div>
-        {withdrawnName && <p className="admin-result-note" role="status">{withdrawnName} 회원을 탈퇴 처리했어요.</p>}
+        {withdrawnName && <p className="admin-result-note" role="status">{withdrawnName} 회원을 삭제했어요.</p>}
         {totalMembers > members.length && <p className="admin-result-note" role="status">최근 가입한 {members.length}명까지만 표시하고 있어요.</p>}
         <MemberTable rows={visibleRows} showLastLogin />
         <Pagination page={page} pageCount={pageCount} onPageChange={setRequestedPage} label="회원 목록 페이지" />

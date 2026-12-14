@@ -206,7 +206,8 @@
   .admin-member-modal .admin-detail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .admin-modal-studies { flex: 1; min-height: 72px; overflow-y: auto; border-top: 1px solid var(--admin-line); padding-top: 14px; }
-.admin-modal-studies h3 { margin: 0 22px 8px; font-weight: 760; }
+.admin-modal-studies h3 { margin: 0 22px 10px; font-weight: 760; }
+.admin-modal-studies .admin-detail-note { margin: 0; padding: 0 22px 16px; }
 .admin-modal-studies .admin-detail-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-modal-studies .admin-detail-list li {
   padding: 4px 9px;
@@ -217,6 +218,7 @@
   font-size: 13px;
 }
 .admin-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--admin-line); }
+.admin-member-modal .admin-modal-actions { margin-top: auto; }
 .admin-withdraw-dialog {
   width: min(400px, calc(100vw - 32px));
   padding: 22px;

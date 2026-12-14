@@ -92,7 +92,7 @@ export default function AdminLayout() {
         <main className="admin-content">
           {logoutError && <p className="admin-result-note" role="alert">로그아웃하지 못했어요. 다시 시도해 주세요.</p>}
           {!memberPage && <p className="admin-result-note" role="alert">회원 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
-          {withdrawError && <p className="admin-result-note" role="alert">회원을 탈퇴 처리하지 못했어요. 다시 시도해 주세요.</p>}
+          {withdrawError && <p className="admin-result-note" role="alert">회원을 삭제하지 못했어요. 다시 시도해 주세요.</p>}
           <Outlet context={context} />
         </main>
       </div>
