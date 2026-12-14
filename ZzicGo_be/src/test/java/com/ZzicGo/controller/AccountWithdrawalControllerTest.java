@@ -21,6 +21,7 @@ import com.ZzicGo.domain.user.Role;
 import com.ZzicGo.domain.user.Status;
 import com.ZzicGo.domain.user.User;
 import com.ZzicGo.repository.UserRepository;
+import com.ZzicGo.service.AdminUserService;
 import com.ZzicGo.service.UserService;
 import com.ZzicGo.service.auth.AdminService;
 import com.ZzicGo.config.AdminSessionAuthorization;
@@ -67,6 +68,9 @@ class AccountWithdrawalControllerTest {
 
     @MockBean
     private UserService userService;
+
+    @MockBean
+    private AdminUserService adminUserService;
 
     @MockBean
     private JpaMetamodelMappingContext jpaMappingContext;
