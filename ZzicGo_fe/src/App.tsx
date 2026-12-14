@@ -11,6 +11,10 @@ import { PATH } from "./constants/paths";
 
 import RootLayout from "./layouts/RootLayout";
 import LoginLayout from "./layouts/LoginLayout";
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminLoginPage from "./pages/admin/AdminLoginPage";
+import { AdminDataDetailPage, AdminDataPreviewPage, AdminMemberDetailPage } from "./pages/admin/AdminDetailPages";
+import { AdminDashboardPage, AdminDataPage, AdminMembersPage } from "./pages/admin/AdminPages";
 
 // 페이지 컴포넌트들 ...
 import NotFoundPage from "./pages/common/NotFoundPage";
@@ -35,6 +39,19 @@ const queryClient = new QueryClient();
 const router = createBrowserRouter([
   // Public page: outside the app login layout.
   { path: "/cs", element: <DailyCsPage /> },
+  { path: PATH.ADMIN_LOGIN, element: <AdminLoginPage /> },
+  { path: `${PATH.ADMIN_DATA}/:dayId/preview`, element: <AdminDataPreviewPage /> },
+  {
+    path: PATH.ADMIN,
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: <AdminDashboardPage /> },
+      { path: PATH.ADMIN_MEMBERS, element: <AdminMembersPage /> },
+      { path: `${PATH.ADMIN_MEMBERS}/:memberId`, element: <AdminMemberDetailPage /> },
+      { path: PATH.ADMIN_DATA, element: <AdminDataPage /> },
+      { path: `${PATH.ADMIN_DATA}/:dayId`, element: <AdminDataDetailPage /> },
+    ],
+  },
 
   // ✅ 1️⃣ Splash — 첫 진입
   {
@@ -85,6 +102,7 @@ export default function App() {
     () => router.state.location.pathname,
   );
   const isDailyCsPage = pathname === "/cs" || pathname === "/cs/";
+  const isAdminPage = pathname === PATH.ADMIN || pathname.startsWith(`${PATH.ADMIN}/`);
 
   useEffect(() => {
     const handler = () => setAuthExpired(true);
@@ -100,11 +118,11 @@ export default function App() {
     <>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
-        {!isDailyCsPage && <InstallPromptBanner />}
+        {!isDailyCsPage && !isAdminPage && <InstallPromptBanner />}
       </QueryClientProvider>
 
       <AuthExpiredModal
-        open={authExpired}
+        open={authExpired && !isAdminPage}
         onClose={() => setAuthExpired(false)}
       />
     </>

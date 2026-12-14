@@ -1,4 +1,5 @@
 'use strict';
+const preview = window.parent !== window && new URLSearchParams(location.search).get('preview') === '1';
 const dateInput = document.querySelector('#date');
 const questionsNode = document.querySelector('#questions');
 const statusNode = document.querySelector('#status');
@@ -15,7 +16,7 @@ let memory = {};
 let storageAvailable = true;
 const readingModeInput = document.querySelector('#reading-mode');
 let readAll = false;
-try { readAll = localStorage.getItem('daily-cs:reading-mode') === 'all'; } catch { /* Use toggle mode when storage is unavailable. */ }
+try { if (!preview) readAll = localStorage.getItem('daily-cs:reading-mode') === 'all'; } catch { /* Use toggle mode when storage is unavailable. */ }
 readingModeInput.checked = readAll;
 function updateReadingDescription() {
   document.querySelector('#reading-mode-description').textContent = readAll
@@ -25,7 +26,7 @@ function updateReadingDescription() {
 updateReadingDescription();
 readingModeInput.addEventListener('change', () => {
   readAll = readingModeInput.checked;
-  try { localStorage.setItem('daily-cs:reading-mode', readAll ? 'all' : 'toggle'); } catch { /* Mode still works for this visit. */ }
+  try { if (!preview) localStorage.setItem('daily-cs:reading-mode', readAll ? 'all' : 'toggle'); } catch { /* Mode still works for this visit. */ }
   questionsNode.querySelectorAll('.answer-sections').forEach((section, index) => {
     section.replaceWith(renderAnswerSections(currentQuestions[index]));
   });
@@ -38,6 +39,7 @@ function loadCompleted(date) {
   } catch { storageAvailable = false; return new Set(memory[date] || []); }
 }
 function saveCompleted() {
+  if (preview) return;
   memory[dateInput.value] = [...completed];
   try { localStorage.setItem(`daily-cs:${dateInput.value}`, JSON.stringify([...completed])); }
   catch { storageAvailable = false; }
@@ -193,6 +195,20 @@ function publicationMessage(date, now = new Date()) {
   if (!isWeekend(date) && date === today && Number(part('hour')) < 7) return '오전 7시 공개 예정입니다';
   return '';
 }
+function renderDay(day, emptyMessage) {
+  const intro = document.querySelector('#day-introduction');
+  const review = document.querySelector('#day-review');
+  if (day.introduction) {
+    const body = day.introduction.replace(/^# .+\n?/m, '').replace(/^\*\*DAY.+\n?/m, '').trim();
+    intro.replaceChildren(markdown(body)); intro.hidden = false;
+  }
+  if (day.review) { review.replaceChildren(markdown(day.review)); review.hidden = false; }
+  currentQuestions = day.questions;
+  statusNode.textContent = currentQuestions.length ? '' : emptyMessage;
+  questionsNode.replaceChildren(...currentQuestions.map(renderQuestion));
+  updateProgress();
+}
+
 async function load() {
   const date = dateInput.value;
   if (!isDate(date) || date > koreanToday()) return;
@@ -223,24 +239,36 @@ async function load() {
     const data = await response.json();
     if (!data.isSuccess || !Array.isArray(data.result?.questions)) throw new Error('invalid response');
     if (activeRequest !== controller) return;
-    const intro = document.querySelector('#day-introduction');
-    const review = document.querySelector('#day-review');
-    if (data.result.introduction) {
-      const body = data.result.introduction.replace(/^# .+\n?/m, '').replace(/^\*\*DAY.+\n?/m, '').trim();
-      intro.replaceChildren(markdown(body)); intro.hidden = false;
-    }
-    if (data.result.review) { review.replaceChildren(markdown(data.result.review)); review.hidden = false; }
-    currentQuestions = data.result.questions;
     completed = loadCompleted(date);
-    statusNode.textContent = currentQuestions.length ? '' : emptyQuestionsMessage(date);
-    questionsNode.replaceChildren(...currentQuestions.map(renderQuestion)); updateProgress();
+    renderDay(data.result, emptyQuestionsMessage(date));
   } catch {
     if (activeRequest !== controller) return;
     statusNode.textContent = '질문을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'; retry.hidden = false;
   } finally { clearTimeout(timeout); }
 }
-const requestedDate = new URLSearchParams(location.search).get('date');
-dateInput.value = requestedDate && isDate(requestedDate) && requestedDate <= koreanToday() ? requestedDate : koreanToday();
-dateInput.max = koreanToday();
-dateInput.addEventListener('change', load); retry.addEventListener('click', load);
-load();
+if (preview) {
+  dateInput.disabled = true;
+  document.querySelector('.schedule').hidden = true;
+  document.querySelector('.feedback').hidden = true;
+  document.querySelector('.storage-note').textContent = '샘플 미리보기에서의 풀이 기록은 저장되지 않아요.';
+  document.querySelectorAll('a.brand').forEach(link => link.removeAttribute('href'));
+  statusNode.textContent = '샘플 문항을 불러오고 있어요…';
+  window.addEventListener('message', event => {
+    if (event.source !== window.parent || event.origin !== location.origin) return;
+    const data = event.data;
+    if (data?.type !== 'zzicgo:daily-cs-preview' || typeof data.date !== 'string' ||
+        !isDate(data.date) || !Number.isSafeInteger(data.day) || !Array.isArray(data.questions) ||
+        !data.questions.every(question => question && typeof question.question === 'string' &&
+          typeof question.answer === 'string' && Number.isSafeInteger(question.id))) return;
+    dateInput.value = data.date;
+    document.querySelector('#daily-title').textContent = `Day ${data.day}`;
+    completed = new Set();
+    renderDay(data, '미리 볼 문항이 없어요.');
+  });
+} else {
+  const requestedDate = new URLSearchParams(location.search).get('date');
+  dateInput.value = requestedDate && isDate(requestedDate) && requestedDate <= koreanToday() ? requestedDate : koreanToday();
+  dateInput.max = koreanToday();
+  dateInput.addEventListener('change', load); retry.addEventListener('click', load);
+  load();
+}

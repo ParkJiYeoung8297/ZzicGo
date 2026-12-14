@@ -24,6 +24,11 @@ export const PATH = {
   Z1_MY_PAGE: "mypage",
   Z1_MY_PROFILE_PAGE: "/z1/myprofile",
 
+  ADMIN: "/admin",
+  ADMIN_LOGIN: "/admin/login",
+  ADMIN_MEMBERS: "/admin/members",
+  ADMIN_DATA: "/admin/data",
+
   // NotFound
   NOT_FOUND: "*",
 } as const;
