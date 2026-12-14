@@ -4,7 +4,6 @@ import com.ZzicGo.controller.docs.AdminUserControllerDocs;
 import com.ZzicGo.global.CustomResponse;
 import com.ZzicGo.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,8 +18,8 @@ public class AdminUserController implements AdminUserControllerDocs {
 
     @Override
     @DeleteMapping("/{userId}")
-    public CustomResponse<Void> withdrawMember(Authentication authentication, @PathVariable Long userId) {
-        userService.withdrawMember(authentication, userId);
+    public CustomResponse<Void> withdrawUser(@PathVariable Long userId) {
+        userService.withdrawUser(userId);
         return CustomResponse.ok(null);
     }
 }

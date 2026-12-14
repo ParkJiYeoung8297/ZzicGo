@@ -1,6 +1,5 @@
 package com.ZzicGo.service;
 
-import com.ZzicGo.config.jwt.CustomUserDetails;
 import com.ZzicGo.domain.user.Gender;
 import com.ZzicGo.domain.user.Role;
 import com.ZzicGo.domain.user.User;
@@ -14,8 +13,6 @@ import com.ZzicGo.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -45,34 +42,13 @@ public class UserService {
         }
     }
 
-    public void withdrawMember(Authentication authentication, Long userId) {
-        validateAdminPermission(authentication);
+    public void withdrawUser(Long userId) {
         User user = findUserForUpdate(userId);
-        validateRegularMember(user);
+        validateRegularUser(user);
         withdraw(user);
     }
 
-    private void validateAdminPermission(Authentication authentication) {
-        if (!hasAdminAuthority(authentication)) {
-            throw new CustomException(UserException.NO_PERMISSION);
-        }
-
-        if (authentication.getPrincipal() instanceof CustomUserDetails jwtUser
-                && userRepository.findById(jwtUser.getUserId())
-                        .filter(user -> user.getRole() == Role.ADMIN).isEmpty()) {
-            throw new CustomException(UserException.NO_PERMISSION);
-        }
-    }
-
-    private boolean hasAdminAuthority(Authentication authentication) {
-        return authentication != null
-                && authentication.isAuthenticated()
-                && !(authentication instanceof AnonymousAuthenticationToken)
-                && authentication.getAuthorities().stream()
-                        .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
-    }
-
-    private void validateRegularMember(User user) {
+    private void validateRegularUser(User user) {
         if (user.getRole() != Role.USER) {
             throw new CustomException(UserException.NO_PERMISSION);
         }

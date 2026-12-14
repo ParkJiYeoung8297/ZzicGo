@@ -14,7 +14,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "user")
+@Table(name = "user", uniqueConstraints = @UniqueConstraint(
+        name = "uk_user_provider_identity", columnNames = {"provider", "provider_id"}))
 public class User extends BaseEntity {
 
     @Id
@@ -41,7 +42,7 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private Provider provider; // NAVER, KAKAO, GOOGLE
 
-    @Column(nullable = false, length = 50)
+    @Column(name = "provider_id", nullable = false, length = 50)
     private String providerId;
 
     @Enumerated(EnumType.STRING)

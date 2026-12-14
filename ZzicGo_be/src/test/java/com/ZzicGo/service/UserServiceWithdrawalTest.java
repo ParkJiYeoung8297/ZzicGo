@@ -3,7 +3,7 @@ package com.ZzicGo.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ZzicGo.config.jwt.CustomUserDetails;
+import com.ZzicGo.config.AdminLoginProperties;
 import com.ZzicGo.domain.alarm.DeviceType;
 import com.ZzicGo.domain.alarm.FcmToken;
 import com.ZzicGo.domain.alarm.Notification;
@@ -36,20 +36,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.AuthorityUtils;
 
 @DataJpaTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:withdrawal;NON_KEYWORDS=USER",
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "ADMIN_GOOGLE_SUB=admin-test"
 })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(UserService.class)
+@EnableConfigurationProperties(AdminLoginProperties.class)
 class UserServiceWithdrawalTest {
     @Autowired
     private UserService userService;
@@ -103,41 +103,15 @@ class UserServiceWithdrawalTest {
     }
 
     @Test
-    @DisplayName("관리자는 일반 회원을 삭제할 수 있다")
+    @DisplayName("일반 회원을 삭제할 수 있다")
     void adminCanDeleteRegularUser() {
-        User admin = persistUser("admin", Role.ADMIN);
-        User member = persistUser("member", Role.USER);
+        User user = persistUser("user", Role.USER);
 
-        userService.withdrawMember(adminJwt(admin), member.getId());
+        userService.withdrawUser(user.getId());
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(entityManager.find(User.class, member.getId())).isNull();
-    }
-
-    @Test
-    @DisplayName("관리자 탈퇴 처리는 관리자 권한을 확인한다")
-    void serviceRejectsNonAdmin() {
-        User member = persistUser("member", Role.USER);
-
-        assertThatThrownBy(() -> userService.withdrawMember(authentication(Role.USER), member.getId()))
-                .isInstanceOfSatisfying(CustomException.class,
-                        exception -> assertThat(exception.getCode()).isEqualTo(UserException.NO_PERMISSION));
-        entityManager.clear();
-        assertThat(entityManager.find(User.class, member.getId())).isNotNull();
-    }
-
-    @Test
-    @DisplayName("토큰에 관리자 권한이 있어도 현재 일반 회원이면 강제 탈퇴를 거절한다")
-    void rejectsAdminClaimAfterRoleChanges() {
-        User formerAdmin = persistUser("former-admin", Role.USER);
-        User member = persistUser("member", Role.USER);
-
-        assertThatThrownBy(() -> userService.withdrawMember(adminJwt(formerAdmin), member.getId()))
-                .isInstanceOfSatisfying(CustomException.class,
-                        exception -> assertThat(exception.getCode()).isEqualTo(UserException.NO_PERMISSION));
-        entityManager.clear();
-        assertThat(entityManager.find(User.class, member.getId())).isNotNull();
+        assertThat(entityManager.find(User.class, user.getId())).isNull();
     }
 
     @Test
@@ -145,7 +119,7 @@ class UserServiceWithdrawalTest {
     void rejectsAdminAccountAsTarget() {
         User admin = persistUser("admin", Role.ADMIN);
 
-        assertThatThrownBy(() -> userService.withdrawMember(authentication(Role.ADMIN), admin.getId()))
+        assertThatThrownBy(() -> userService.withdrawUser(admin.getId()))
                 .isInstanceOfSatisfying(CustomException.class,
                         exception -> assertThat(exception.getCode()).isEqualTo(UserException.NO_PERMISSION));
         entityManager.clear();
@@ -181,13 +155,4 @@ class UserServiceWithdrawalTest {
         return entityManager.createQuery(query, Long.class).getResultList();
     }
 
-    private Authentication adminJwt(User user) {
-        CustomUserDetails principal = new CustomUserDetails(user.getId(), user.getProviderId(), Role.ADMIN.name());
-        return UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
-    }
-
-    private Authentication authentication(Role role) {
-        return UsernamePasswordAuthenticationToken.authenticated("test-user", null,
-                AuthorityUtils.createAuthorityList("ROLE_" + role.name()));
-    }
 }
