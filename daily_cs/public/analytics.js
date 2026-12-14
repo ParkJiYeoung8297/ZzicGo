@@ -2,6 +2,7 @@
 (() => {
   // Reuse the existing ZzicGo GA4 property. Never send question content or user identifiers.
   const measurementId = 'G-SQ8B5QNVHV';
+  if (new URLSearchParams(location.search).get('preview') === '1') return;
   if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
 
   let ga;
