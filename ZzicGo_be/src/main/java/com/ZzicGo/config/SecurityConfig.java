@@ -42,7 +42,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/z1/cs/import/**").denyAll()
-                        .requestMatchers("/api/z1/cs/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/z1/admin/**", "/api/z1/cs/admin/**").hasRole("ADMIN")
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/z1/cs/days/*").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/z1/interview/questions").permitAll()
                         .requestMatchers(PERMIT_ALL_URL_ARRAY).permitAll()  // 누구나 접근 가능한 url

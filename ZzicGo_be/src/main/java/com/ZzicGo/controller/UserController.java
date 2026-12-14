@@ -2,6 +2,7 @@ package com.ZzicGo.controller;
 
 
 import com.ZzicGo.config.jwt.CustomUserDetails;
+import com.ZzicGo.controller.docs.UserControllerDocs;
 import com.ZzicGo.dto.UserRequestDto;
 import com.ZzicGo.dto.UserResponseDto;
 import com.ZzicGo.global.CustomResponse;
@@ -19,8 +20,18 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/z1/users")
 @RequiredArgsConstructor
-public class UserController {
+public class UserController implements UserControllerDocs {
     private final UserService userService;
+
+    @Override
+    @DeleteMapping("/{userId}")
+    public CustomResponse<Void> withdrawOwnAccount(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long userId
+    ) {
+        userService.withdrawOwnAccount(userDetails == null ? null : userDetails.getUserId(), userId);
+        return CustomResponse.ok(null);
+    }
 
     @Operation(summary = "내 정보 조회 api", description = "나의 정보를 조회합니다.")
     @GetMapping("/me")
