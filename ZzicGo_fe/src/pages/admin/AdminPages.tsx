@@ -5,7 +5,8 @@ import {
 } from "react-icons/hi2";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { PATH } from "../../constants/paths";
-import { csDays, getMockQuestionCount, members as mockMembers, previewDate, type AdminMember } from "./adminMockData";
+import { csDays, getMockQuestionCount } from "./adminMockData";
+import { shiftDate, todayInSeoul, type AdminMember } from "./adminMembers";
 import type { AdminOutlet } from "./AdminLayout";
 import { AdminMemberModal } from "./AdminDetailPages";
 
@@ -84,8 +85,8 @@ function MemberTable({ rows, showLastLogin = false }: { rows: readonly AdminMemb
         </table>
       </div>
       {selected && (
-        <AdminMemberModal key={selected.id} member={selected} onClose={() => setSelected(undefined)} onWithdraw={() => {
-          withdrawMember(selected.id);
+        <AdminMemberModal key={selected.id} member={selected} onClose={() => setSelected(undefined)} onWithdraw={async () => {
+          await withdrawMember(selected.id);
           setSelected(undefined);
         }} />
       )}
@@ -93,19 +94,19 @@ function MemberTable({ rows, showLastLogin = false }: { rows: readonly AdminMemb
   );
 }
 
-function RegistrationChart() {
+function RegistrationChart({ members, today }: { members: readonly AdminMember[]; today: string }) {
   const days = Array.from({ length: 7 }, (_, index) => {
-    const date = previewDate.slice(0, -2) + String(8 + index).padStart(2, "0");
-    return { date, count: mockMembers.filter((member) => member.date === date).length };
+    const date = shiftDate(today, index - 6);
+    return { date, count: members.filter((member) => member.date === date).length };
   });
-  const chartMax = Math.max(...days.map(({ count }) => count));
+  const chartMax = Math.max(1, ...days.map(({ count }) => count));
 
   return (
     <ol className="admin-chart" aria-label="최근 7일 날짜별 신규 가입 수">
       {days.map(({ date, count }) => (
         <li key={date}>
           <div className="admin-bar-track" aria-label={`${date}, ${count}명`}>
-            <span className="admin-bar" data-latest={date === previewDate} style={{ height: `${(count / chartMax) * 100}%` }}>
+            <span className="admin-bar" data-latest={date === today} style={{ height: `${(count / chartMax) * 100}%` }}>
               <span>{count}</span>
             </span>
           </div>
@@ -117,17 +118,19 @@ function RegistrationChart() {
 }
 
 export function AdminDashboardPage() {
-  const { members } = useOutletContext<AdminOutlet>();
+  const { members, totalMembers } = useOutletContext<AdminOutlet>();
+  const today = todayInSeoul();
+  const [year, month, day] = today.split("-").map(Number);
   const stats = [
-    { label: "전체 회원", value: members.length, unit: "명", icon: HiOutlineUsers, color: "blue" },
-    { label: "오늘 가입", value: members.filter(({ date }) => date === previewDate).length, unit: "명", icon: HiOutlineChartBar, color: "green" },
+    { label: "전체 회원", value: totalMembers, unit: "명", icon: HiOutlineUsers, color: "blue" },
+    { label: "오늘 가입", value: members.filter(({ date }) => date === today).length, unit: "명", icon: HiOutlineChartBar, color: "green" },
     { label: "공개 Daily CS", value: csDays.filter(({ status }) => status === "공개").length, unit: "일", icon: HiOutlineDocumentText, color: "violet" },
   ];
 
   return (
     <>
       <PageHeading title="운영 현황" description="회원과 Daily CS 운영 현황을 한곳에서 확인하세요."
-        detail={<span className="admin-date"><HiOutlineCalendarDays aria-hidden="true" /> 2026년 12월 14일</span>} />
+        detail={<span className="admin-date"><HiOutlineCalendarDays aria-hidden="true" /> {year}년 {month}월 {day}일</span>} />
 
       <div className="admin-stats">
         {stats.map(({ label, value, unit, icon: Icon, color }) => (
@@ -141,7 +144,7 @@ export function AdminDashboardPage() {
       <div className="admin-dashboard-grid">
         <section className="admin-card admin-chart-card">
           <div className="admin-card-heading"><div><h2>신규 가입 추이</h2><p>최근 7일</p></div></div>
-          <RegistrationChart />
+          <RegistrationChart members={members} today={today} />
         </section>
         <section className="admin-card admin-upcoming">
           <div className="admin-card-heading"><div><h2>Daily CS</h2><p>문항 공개 일정</p></div></div>
@@ -169,7 +172,7 @@ export function AdminDashboardPage() {
 }
 
 export function AdminMembersPage() {
-  const { members, withdrawnName } = useOutletContext<AdminOutlet>();
+  const { members, totalMembers, withdrawnName } = useOutletContext<AdminOutlet>();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [requestedPage, setRequestedPage] = useState(1);
@@ -195,7 +198,8 @@ export function AdminMembersPage() {
             </select>
           </div>
         </div>
-        {withdrawnName && <p className="admin-result-note" role="status">{withdrawnName} 회원을 샘플 목록에서 삭제했어요.</p>}
+        {withdrawnName && <p className="admin-result-note" role="status">{withdrawnName} 회원을 탈퇴 처리했어요.</p>}
+        {totalMembers > members.length && <p className="admin-result-note" role="status">최근 가입한 {members.length}명까지만 표시하고 있어요.</p>}
         <MemberTable rows={visibleRows} showLastLogin />
         <Pagination page={page} pageCount={pageCount} onPageChange={setRequestedPage} label="회원 목록 페이지" />
       </section>

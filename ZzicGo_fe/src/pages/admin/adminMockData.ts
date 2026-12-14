@@ -1,20 +1,3 @@
-export const members = [
-  { id: 112, name: "오늘의기록", email: "today@example.com", provider: "네이버", date: "2026-12-14", status: "활동 중", color: "blue", lastLogin: "2026-12-14T17:42", studies: ["백엔드 CS 스터디", "하루 한 장 기록"] },
-  { id: 111, name: "모카", email: "mocha@example.com", provider: "네이버", date: "2026-12-14", status: "활동 중", color: "violet", lastLogin: "2026-12-14T16:15", studies: ["SQL 실전 스터디"] },
-  { id: 110, name: "느린토끼", email: "rabbit@example.com", provider: "카카오", date: "2026-12-14", status: "활동 중", color: "green", lastLogin: "2026-12-14T13:08", studies: [] },
-  { id: 109, name: "하루한장", email: "onepic@example.com", provider: "네이버", date: "2026-12-13", status: "활동 중", color: "orange", lastLogin: "2026-12-14T09:25", studies: ["하루 한 장 기록"] },
-  { id: 108, name: "초록구름", email: "cloud@example.com", provider: "네이버", date: "2026-12-13", status: "활동 중", color: "blue", lastLogin: "2026-12-13T21:10", studies: ["백엔드 CS 스터디"] },
-  { id: 107, name: "별사탕", email: "star@example.com", provider: "카카오", date: "2026-12-12", status: "비활성", color: "violet", lastLogin: "2026-12-12T08:13", studies: [] },
-  { id: 106, name: "여름밤", email: "summer@example.com", provider: "네이버", date: "2026-12-12", status: "활동 중", color: "green", lastLogin: "2026-12-14T12:12", studies: ["SQL 실전 스터디", "백엔드 CS 스터디"] },
-  { id: 105, name: "담벼락", email: "wall@example.com", provider: "네이버", date: "2026-12-11", status: "활동 중", color: "orange", lastLogin: "2026-12-13T20:48", studies: ["하루 한 장 기록"] },
-  { id: 104, name: "밤산책", email: "walk@example.com", provider: "카카오", date: "2026-12-10", status: "활동 중", color: "blue", lastLogin: "2026-12-14T07:50", studies: ["백엔드 CS 스터디"] },
-  { id: 103, name: "매일조금", email: "daily@example.com", provider: "네이버", date: "2026-12-10", status: "비활성", color: "violet", lastLogin: null, studies: [] },
-  { id: 102, name: "보리", email: "barley@example.com", provider: "네이버", date: "2026-12-09", status: "활동 중", color: "green", lastLogin: "2026-12-13T10:07", studies: ["SQL 실전 스터디"] },
-  { id: 101, name: "제비꽃", email: "violet@example.com", provider: "네이버", date: "2026-12-08", status: "활동 중", color: "orange", lastLogin: "2026-12-12T19:34", studies: [] },
-] as const;
-
-export type AdminMember = (typeof members)[number];
-
 export const csDays = [
   { day: 45, date: "2026-12-15", topics: "Java 메모리 모델, 인덱스, 트랜잭션", status: "예약" },
   { day: 44, date: "2026-12-14", topics: "불변 객체, HTTP 캐시, 프록시", status: "공개" },

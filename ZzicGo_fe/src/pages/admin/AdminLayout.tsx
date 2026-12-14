@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { HiOutlineCircleStack, HiOutlineSquares2X2, HiOutlineUsers } from "react-icons/hi2";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { logoutAdmin } from "../../api/adminAuth";
+import { Link, NavLink, Outlet, useLoaderData, useNavigate } from "react-router-dom";
+import { AdminSessionExpiredError, logoutAdmin } from "../../api/adminAuth";
+import { withdrawAdminUser, type loadAdminMembers } from "../../api/adminUsers";
 import { PATH } from "../../constants/paths";
-import { members as mockMembers, type AdminMember } from "./adminMockData";
+import { toAdminMember, type AdminMember } from "./adminMembers";
 import "./admin.css";
 
 const navigation = [
@@ -14,20 +15,36 @@ const navigation = [
 
 export type AdminOutlet = {
   members: readonly AdminMember[];
-  withdrawMember: (id: number) => void;
+  totalMembers: number;
+  withdrawMember: (id: number) => Promise<void>;
   withdrawnName: string;
 };
 
 export default function AdminLayout() {
   const navigate = useNavigate();
+  const memberPage = useLoaderData<typeof loadAdminMembers>();
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
-  const [members, setMembers] = useState<readonly AdminMember[]>(mockMembers);
+  const [members, setMembers] = useState<readonly AdminMember[]>(() => memberPage?.users.map(toAdminMember) ?? []);
+  const [totalMembers, setTotalMembers] = useState(memberPage?.totalElements ?? 0);
   const [withdrawnName, setWithdrawnName] = useState("");
+  const [withdrawError, setWithdrawError] = useState(false);
 
-  function withdrawMember(id: number) {
+  async function withdrawMember(id: number) {
+    setWithdrawError(false);
+    try {
+      await withdrawAdminUser(id);
+    } catch (error) {
+      if (error instanceof AdminSessionExpiredError) {
+        navigate(PATH.ADMIN_LOGIN, { replace: true });
+      } else {
+        setWithdrawError(true);
+      }
+      return;
+    }
     setWithdrawnName(members.find((member) => member.id === id)?.name ?? "");
     setMembers((current) => current.filter((member) => member.id !== id));
+    setTotalMembers((current) => Math.max(0, current - 1));
   }
 
   async function signOut() {
@@ -36,14 +53,15 @@ export default function AdminLayout() {
     try {
       await logoutAdmin();
       navigate(PATH.ADMIN_LOGIN, { replace: true });
-    } catch {
-      setLogoutError(true);
+    } catch (error) {
+      if (error instanceof AdminSessionExpiredError) navigate(PATH.ADMIN_LOGIN, { replace: true });
+      else setLogoutError(true);
     } finally {
       setSigningOut(false);
     }
   }
 
-  const context: AdminOutlet = { members, withdrawMember, withdrawnName };
+  const context: AdminOutlet = { members, totalMembers, withdrawMember, withdrawnName };
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
@@ -73,6 +91,8 @@ export default function AdminLayout() {
         </div>
         <main className="admin-content">
           {logoutError && <p className="admin-result-note" role="alert">로그아웃하지 못했어요. 다시 시도해 주세요.</p>}
+          {!memberPage && <p className="admin-result-note" role="alert">회원 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
+          {withdrawError && <p className="admin-result-note" role="alert">회원을 탈퇴 처리하지 못했어요. 다시 시도해 주세요.</p>}
           <Outlet context={context} />
         </main>
       </div>

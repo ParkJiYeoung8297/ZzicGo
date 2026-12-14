@@ -1,7 +1,7 @@
 import { redirect, type LoaderFunctionArgs } from "react-router-dom";
 import { PATH } from "../constants/paths";
 
-const adminApi = `${(import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "")}/api/z1/admin`;
+export const adminApi = `${(import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "")}/api/z1/admin`;
 export const adminGoogleLoginUrl = `${adminApi}/oauth2/authorization/google`;
 
 export type AdminSession = {
@@ -42,7 +42,8 @@ export async function finishAdminGoogleLogin({ request }: LoaderFunctionArgs) {
   return redirect(`${PATH.ADMIN_LOGIN}?error=${errors.get(errorCode ?? "") ?? "unavailable"}`);
 }
 
-// 관리자 화면 진입 가드(UX용). 실제 보호는 서버의 관리자 API가 세션으로 검증한다.
+export class AdminSessionExpiredError extends Error {}
+
 export function requireAdminSession() {
   return sessionStorage.getItem(adminSessionKey) ? null : redirect(PATH.ADMIN_LOGIN);
 }
@@ -57,10 +58,26 @@ function requestAdminLogin(request: Request) {
   });
 }
 
-export async function logoutAdmin() {
+function readAdminSession(): AdminSession | null {
   const storedSession = sessionStorage.getItem(adminSessionKey);
-  if (!storedSession) throw new Error("Admin CSRF token unavailable");
-  const session: AdminSession = JSON.parse(storedSession);
+  return storedSession ? JSON.parse(storedSession) : null;
+}
+
+export async function adminFetch(path: string, init: RequestInit = {}) {
+  const session = readAdminSession();
+  const headers = new Headers(init.headers);
+  if (session && init.method && init.method !== "GET") headers.set(session.csrfHeaderName, session.csrfToken);
+  const response = await fetch(`${adminApi}${path}`, { ...init, headers, credentials: "include", cache: "no-store" });
+  if (response.status === 401) {
+    sessionStorage.removeItem(adminSessionKey);
+    throw new AdminSessionExpiredError();
+  }
+  return response;
+}
+
+export async function logoutAdmin() {
+  const session = readAdminSession();
+  if (!session) throw new Error("Admin CSRF token unavailable");
   const response = await fetch(`${adminApi}/logout`, {
     method: "POST",
     credentials: "include",

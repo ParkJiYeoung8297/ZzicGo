@@ -3,7 +3,8 @@ import { HiOutlineArrowLeft, HiOutlineExclamationTriangle, HiOutlineEye, HiOutli
 import { Link, useLocation, useNavigate, useOutletContext, useParams, type To } from "react-router-dom";
 import { PATH } from "../../constants/paths";
 import type { AdminOutlet } from "./AdminLayout";
-import { csDays, getMockQuestions, type AdminMember } from "./adminMockData";
+import type { AdminMember } from "./adminMembers";
+import { csDays, getMockQuestions } from "./adminMockData";
 
 function DetailHeading({ backTo, backLabel, title, action }: {
   backTo: To;
@@ -41,16 +42,17 @@ export function AdminMemberDetailPage() {
     return <DetailHeading backTo={PATH.ADMIN_MEMBERS} backLabel="회원 목록" title="회원을 찾을 수 없어요" />;
   }
 
-  return <AdminMemberModal member={member} onClose={close} onWithdraw={() => { withdrawMember(member.id); close(); }} />;
+  return <AdminMemberModal member={member} onClose={close} onWithdraw={async () => { await withdrawMember(member.id); close(); }} />;
 }
 
 export function AdminMemberModal({ member, onClose, onWithdraw }: {
   member: AdminMember;
   onClose: () => void;
-  onWithdraw: () => void;
+  onWithdraw: () => Promise<void>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [confirming, setConfirming] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -79,22 +81,32 @@ export function AdminMemberModal({ member, onClose, onWithdraw }: {
         ["최근 로그인", member.lastLogin ? <time dateTime={`${member.lastLogin}+09:00`}>{member.lastLogin.replace("T", " ")}</time> : "기록 없음"],
         ["상태", <span className="admin-status" data-status={member.status}>{member.status}</span>],
       ]} />
-      <section className="admin-modal-studies">
-        <h3>가입 스터디 <span className="admin-result-count">{member.studies.length}개</span></h3>
-        {member.studies.length > 0 ? (
-          <ul className="admin-detail-list">{member.studies.map((study) => <li key={study}>{study}</li>)}</ul>
-        ) : <p className="admin-detail-note">가입한 스터디가 없어요.</p>}
-      </section>
+      {member.studies && (
+        <section className="admin-modal-studies">
+          <h3>가입 스터디 <span className="admin-result-count">{member.studies.length}개</span></h3>
+          {member.studies.length > 0 ? (
+            <ul className="admin-detail-list">{member.studies.map((study) => <li key={study}>{study}</li>)}</ul>
+          ) : <p className="admin-detail-note">가입한 스터디가 없어요.</p>}
+        </section>
+      )}
       <div className="admin-modal-actions">
         <button type="button" className="admin-secondary-button" onClick={onClose}>닫기</button>
         <button type="button" className="admin-danger-button" onClick={() => setConfirming(true)}>회원 탈퇴</button>
       </div>
-      {confirming && <WithdrawMemberDialog onCancel={() => setConfirming(false)} onConfirm={onWithdraw} />}
+      {confirming && <WithdrawMemberDialog pending={withdrawing} onCancel={() => setConfirming(false)} onConfirm={async () => {
+        setWithdrawing(true);
+        try {
+          await onWithdraw();
+        } finally {
+          setWithdrawing(false);
+        }
+      }} />}
     </dialog>
   );
 }
 
-function WithdrawMemberDialog({ onCancel, onConfirm }: {
+function WithdrawMemberDialog({ pending, onCancel, onConfirm }: {
+  pending: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -124,10 +136,9 @@ function WithdrawMemberDialog({ onCancel, onConfirm }: {
       <HiOutlineExclamationTriangle className="admin-withdraw-icon" aria-hidden="true" />
       <h2 id="admin-withdraw-title">회원 탈퇴 확인</h2>
       <p id="admin-withdraw-warning">회원 탈퇴를 하면 해당 사용자의 모든 데이터가 삭제됩니다. 정말 탈퇴하시겠습니까?</p>
-      <p className="admin-withdraw-note">현재는 샘플 회원에만 적용돼요.</p>
       <div className="admin-modal-actions">
-        <button ref={cancelRef} type="button" className="admin-secondary-button" onClick={onCancel}>취소</button>
-        <button type="button" className="admin-danger-button" onClick={onConfirm}>탈퇴 확인</button>
+        <button ref={cancelRef} type="button" className="admin-secondary-button" onClick={onCancel} disabled={pending}>취소</button>
+        <button type="button" className="admin-danger-button" onClick={onConfirm} disabled={pending}>{pending ? "탈퇴 처리 중" : "탈퇴 확인"}</button>
       </div>
     </dialog>
   );

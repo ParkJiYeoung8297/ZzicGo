@@ -1,5 +1,6 @@
 import "./index.css";
 import { finishAdminGoogleLogin, requireAdminSession } from "./api/adminAuth";
+import { loadAdminMembers } from "./api/adminUsers";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -45,7 +46,7 @@ const router = createBrowserRouter([
   {
     path: PATH.ADMIN,
     element: <AdminLayout />,
-    loader: requireAdminSession,
+    loader: loadAdminMembers,
     children: [
       { index: true, element: <AdminDashboardPage /> },
       { path: PATH.ADMIN_MEMBERS, element: <AdminMembersPage /> },
