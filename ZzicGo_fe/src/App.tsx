@@ -1,4 +1,5 @@
 import "./index.css";
+import { finishAdminGoogleLogin } from "./api/adminAuth";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -39,7 +40,7 @@ const queryClient = new QueryClient();
 const router = createBrowserRouter([
   // Public page: outside the app login layout.
   { path: "/cs", element: <DailyCsPage /> },
-  { path: PATH.ADMIN_LOGIN, element: <AdminLoginPage /> },
+  { path: PATH.ADMIN_LOGIN, element: <AdminLoginPage />, loader: finishAdminGoogleLogin },
   { path: `${PATH.ADMIN_DATA}/:dayId/preview`, element: <AdminDataPreviewPage /> },
   {
     path: PATH.ADMIN,

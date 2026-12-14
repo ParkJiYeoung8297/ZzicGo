@@ -140,10 +140,13 @@
   border-radius: 12px;
   color: #334761;
   background: #f9fbff;
-  cursor: not-allowed;
   font-size: 15px;
   font-weight: 700;
 }
+
+.admin-login .admin-google-button:hover { border-color: #9eb9e6; background: #eef4fd; }
+.admin-login .admin-google-button:focus-visible { outline: 2px solid #3975e9; outline-offset: 3px; }
+.admin-login-error { margin-top: 12px; color: #a12645; font-size: 14px; }
 
 .admin-google-button svg { width: 20px; height: 20px; flex: none; }
 

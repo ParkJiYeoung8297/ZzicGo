@@ -1,8 +1,19 @@
 import { FcGoogle } from "react-icons/fc";
 import { HiOutlineShieldCheck } from "react-icons/hi2";
+import { useSearchParams } from "react-router-dom";
+import { adminGoogleLoginUrl } from "../../api/adminAuth";
 import "./adminLogin.css";
 
+const loginErrors = new Map([
+  ["approval_required", "관리자 승인이 필요합니다."],
+  ["email_verification_required", "이메일 인증을 완료한 Google 계정으로 로그인해 주세요."],
+  ["oauth", "Google 로그인을 완료하지 못했어요. 다시 시도해 주세요."],
+  ["unavailable", "관리자 로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요."],
+]);
+
 export default function AdminLoginPage() {
+  const [params] = useSearchParams();
+  const error = loginErrors.get(params.get("error") ?? "");
   return (
     <main className="admin-login">
       <section className="admin-login-brand">
@@ -32,16 +43,17 @@ export default function AdminLoginPage() {
           <h1 id="admin-login-title">관리자 로그인</h1>
           <p className="admin-login-description">ZzicGo 관리자 콘솔에 오신 것을 환영해요.</p>
 
-          <button type="button" disabled aria-describedby="admin-login-status" className="admin-google-button">
+          <a href={adminGoogleLoginUrl} className="admin-google-button">
             <FcGoogle aria-hidden="true" />
             Google 계정으로 로그인
-          </button>
+          </a>
+          {error && <p className="admin-login-error" role="alert">{error}</p>}
 
           <div id="admin-login-status" className="admin-login-note">
             <HiOutlineShieldCheck aria-hidden="true" />
             <div>
               <strong>관리자 계정 안내</strong>
-              <p>등록된 Google 계정으로 이용할 수 있도록 연동을 준비 중이에요.</p>
+              <p>등록된 Google 계정으로 관리자 콘솔을 이용할 수 있어요.</p>
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { HiOutlineCircleStack, HiOutlineSquares2X2, HiOutlineUsers } from "react-icons/hi2";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { logoutAdmin } from "../../api/adminAuth";
 import { PATH } from "../../constants/paths";
 import { members as mockMembers, type AdminMember } from "./adminMockData";
 import "./admin.css";
@@ -18,12 +19,28 @@ export type AdminOutlet = {
 };
 
 export default function AdminLayout() {
+  const navigate = useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
   const [members, setMembers] = useState<readonly AdminMember[]>(mockMembers);
   const [withdrawnName, setWithdrawnName] = useState("");
 
   function withdrawMember(id: number) {
     setWithdrawnName(members.find((member) => member.id === id)?.name ?? "");
     setMembers((current) => current.filter((member) => member.id !== id));
+  }
+
+  async function signOut() {
+    setSigningOut(true);
+    setLogoutError(false);
+    try {
+      await logoutAdmin();
+      navigate(PATH.ADMIN_LOGIN, { replace: true });
+    } catch {
+      setLogoutError(true);
+    } finally {
+      setSigningOut(false);
+    }
   }
 
   const context: AdminOutlet = { members, withdrawMember, withdrawnName };
@@ -49,10 +66,13 @@ export default function AdminLayout() {
           <span>ZzicGo 관리자</span>
           <div className="flex items-center gap-3">
             <span className="admin-preview">샘플 데이터</span>
-            <Link className="admin-text-link" to={PATH.ADMIN_LOGIN}>관리자 로그인</Link>
+            <button type="button" className="admin-secondary-button" onClick={signOut} disabled={signingOut}>
+              {signingOut ? "로그아웃 중" : "로그아웃"}
+            </button>
           </div>
         </div>
         <main className="admin-content">
+          {logoutError && <p className="admin-result-note" role="alert">로그아웃하지 못했어요. 다시 시도해 주세요.</p>}
           <Outlet context={context} />
         </main>
       </div>
