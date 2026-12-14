@@ -1,11 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   HiOutlineArrowRight, HiOutlineCalendarDays, HiOutlineChartBar,
   HiOutlineDocumentText, HiOutlineMagnifyingGlass, HiOutlineUsers,
 } from "react-icons/hi2";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { PATH } from "../../constants/paths";
-import { csDays, getMockQuestionCount } from "./adminMockData";
+import { csDays } from "./adminMockData";
+import { useQuery } from "@tanstack/react-query";
+import { AdminSessionExpiredError } from "../../api/adminAuth";
+import { adminDailyCsStatusLabels, fetchAdminDailyCsDays, isAdminDailyCsStatus } from "../../api/adminDailyCs";
 import { shiftDate, todayInSeoul, type AdminMember } from "./adminMembers";
 import type { AdminOutlet } from "./AdminLayout";
 import { AdminMemberModal } from "./AdminDetailPages";
@@ -39,11 +42,13 @@ function Pagination({ page, pageCount, onPageChange, label }: {
   label: string;
 }) {
   if (pageCount <= 1) return null;
+  const firstPage = Math.max(1, Math.min(page - 3, pageCount - 6));
+  const pageNumbers = Array.from({ length: Math.min(7, pageCount) }, (_, index) => firstPage + index);
 
   return (
     <nav className="admin-pagination" aria-label={label}>
       <button type="button" disabled={page === 1} onClick={() => onPageChange(page - 1)}>이전</button>
-      {Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => (
+      {pageNumbers.map((number) => (
         <button type="button" key={number} aria-label={`${number}페이지`} aria-current={number === page ? "page" : undefined}
           onClick={() => onPageChange(number)}>{number}</button>
       ))}
@@ -210,46 +215,72 @@ export function AdminMembersPage() {
 export function AdminDataPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const status = params.get("status") ?? "";
-  const rows = csDays
-    .filter((day) => !status || day.status === status)
-    .sort((left, right) => right.date.localeCompare(left.date) || right.day - left.day);
-  const { page, pageCount, visibleRows } = paginate(rows, Number(params.get("page") ?? 1));
-  const detailState = { listSearch: params.toString() };
+  const statusParam = params.get("status") ?? "";
+  const status = isAdminDailyCsStatus(statusParam) ? statusParam : undefined;
+  const requestedPage = Number(params.get("page") ?? 1);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 2147483647 ? requestedPage : 1;
+  const { data, error, isPending, isFetching, refetch } = useQuery({
+    queryKey: ["admin-daily-cs-days", page, status],
+    queryFn: ({ signal }) => fetchAdminDailyCsDays(page - 1, pageSize, status, signal),
+    retry: false,
+    gcTime: 0,
+  });
+
+  useEffect(() => {
+    if (error instanceof AdminSessionExpiredError) navigate(PATH.ADMIN_LOGIN, { replace: true });
+  }, [error, navigate]);
+
+  useEffect(() => {
+    if (data && page > Math.max(1, data.totalPages)) {
+      const nextParams = new URLSearchParams(params);
+      nextParams.set("page", String(Math.max(1, data.totalPages)));
+      setParams(nextParams, { replace: true });
+    }
+  }, [data, page, params, setParams]);
 
   return (
     <>
       <PageHeading title="데이터 관리" description="Daily CS 문항과 공개 일정을 확인하세요." />
-      <section className="admin-card">
+      <section className="admin-card" aria-busy={isFetching}>
         <div className="admin-card-heading admin-list-heading">
-          <h2>Daily CS <span className="admin-result-count" aria-live="polite">{rows.length}일</span></h2>
+          <h2>Daily CS {data && !error && <span className="admin-result-count" aria-live="polite">{data.totalElements}일</span>}</h2>
           <div className="admin-filters">
-            <select aria-label="Daily CS 공개 상태" value={status} onChange={(event) => setParams(event.target.value ? { status: event.target.value } : {})}>
-              <option value="">전체 상태</option><option>공개</option><option>예약</option><option>작성 중</option>
+            <select aria-label="Daily CS 공개 상태" value={status ?? ""} onChange={(event) => setParams(event.target.value ? { status: event.target.value } : {})}>
+              <option value="">전체 상태</option>
+              <option value="PUBLISHED">공개</option><option value="SCHEDULED">예약</option><option value="DRAFT">작성 중</option>
             </select>
           </div>
         </div>
-        <div className="admin-table-scroll">
-          <table className="admin-table">
-            <thead><tr><th scope="col">회차</th><th scope="col">주제</th><th scope="col" aria-sort="descending">공개 예정일 <span aria-hidden="true">↓</span></th><th scope="col">문항 수</th><th scope="col">상태</th></tr></thead>
-            <tbody>
-              {visibleRows.map((day) => (
-                <tr key={day.day} className="admin-clickable-row" onClick={(event) => {
-                  if (!(event.target instanceof Element) || !event.target.closest("a")) navigate(`${PATH.ADMIN_DATA}/${day.day}`, { state: detailState });
-                }}>
-                  <th scope="row"><Link className="admin-row-link" to={`${PATH.ADMIN_DATA}/${day.day}`} state={detailState}>Day {day.day}</Link></th>
-                  <td>{day.topics}</td>
-                  <td>{day.date}</td><td>{getMockQuestionCount(day)}개</td><td><Status value={day.status} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <Pagination page={page} pageCount={pageCount} label="Daily CS 목록 페이지" onPageChange={(next) => {
-          const nextParams = new URLSearchParams(params);
-          nextParams.set("page", String(next));
-          setParams(nextParams);
-        }} />
+        {isPending ? <p className="admin-result-note" role="status">데이터를 불러오는 중이에요.</p> : error ? (
+          <div className="admin-result-note" role="alert">
+            <p>{error instanceof AdminSessionExpiredError ? "관리자 로그인이 필요해요." : "데이터 목록을 불러오지 못했어요."}</p>
+            {!(error instanceof AdminSessionExpiredError) && <button type="button" className="admin-secondary-button" onClick={() => void refetch()} disabled={isFetching}>다시 시도</button>}
+          </div>
+        ) : data && (
+          <>
+            <div className="admin-table-scroll">
+              <table className="admin-table">
+                <thead><tr><th scope="col">회차</th><th scope="col">주제</th><th scope="col" aria-sort="descending">공개 예정일 <span aria-hidden="true">↓</span></th><th scope="col">문항 수</th><th scope="col">상태</th></tr></thead>
+                <tbody>
+                  {data.days.map((day) => (
+                    <tr key={day.id}>
+                      <th scope="row">{day.day === null ? "회차 미등록" : `Day ${day.day}`}</th>
+                      <td><span className="admin-data-topics" title={day.topics.join(", ")}>{day.topics.join(", ") || "주제 미등록"}</span></td>
+                      <td><time dateTime={day.scheduledAt.slice(0, 10)}>{day.scheduledAt.slice(0, 10)}</time></td>
+                      <td>{day.questionCount}개</td><td><Status value={adminDailyCsStatusLabels[day.status]} /></td>
+                    </tr>
+                  ))}
+                  {data.days.length === 0 && <tr><td className="admin-empty" colSpan={5}>조건에 맞는 데이터가 없어요.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            <Pagination page={data.page + 1} pageCount={data.totalPages} label="Daily CS 목록 페이지" onPageChange={(next) => {
+              const nextParams = new URLSearchParams(params);
+              nextParams.set("page", String(next));
+              setParams(nextParams);
+            }} />
+          </>
+        )}
       </section>
     </>
   );

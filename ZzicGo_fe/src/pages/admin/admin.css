@@ -236,3 +236,11 @@
 .admin-withdraw-dialog .admin-modal-actions { padding: 18px 0 0; border: 0; }
 .admin-full-preview { min-height: 100dvh; background: #fff; }
 .admin-full-preview .admin-cs-preview { height: 100dvh; border: 0; border-radius: 0; }
+
+.admin-data-topics {
+  display: block;
+  max-width: 36rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
