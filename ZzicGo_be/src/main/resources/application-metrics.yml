@@ -1,0 +1,18 @@
+# Enable explicitly with --spring.profiles.include=metrics during deployment.
+# Blue/green deployment must provide a distinct management port for each JVM.
+management:
+  server:
+    address: 127.0.0.1
+    port: ${ZZICGO_MANAGEMENT_PORT}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${monitoring.environment}
