@@ -3,6 +3,75 @@ logging {
 	format = "logfmt"
 }
 
+// Application metrics: each blue/green JVM has its own loopback management port.
+// The inactive slot reports up=0; this alone is not a service outage.
+prometheus.scrape "backend" {
+	targets = [
+		{"__address__" = "127.0.0.1:18081", "application" = "zzicgo-backend", "environment" = sys.env("ZZICGO_ENVIRONMENT"), "host" = sys.env("ZZICGO_METRICS_HOST"), "slot" = "8081"},
+		{"__address__" = "127.0.0.1:18082", "application" = "zzicgo-backend", "environment" = sys.env("ZZICGO_ENVIRONMENT"), "host" = sys.env("ZZICGO_METRICS_HOST"), "slot" = "8082"},
+	]
+	job_name        = "zzicgo-backend"
+	// Micrometer already supplies application/environment with the same values.
+	honor_labels    = true
+	metrics_path    = "/actuator/prometheus"
+	scrape_interval = "30s"
+	scrape_timeout  = "10s"
+	forward_to      = [prometheus.relabel.backend.receiver]
+}
+
+// Start with infrastructure/JVM/pool metrics only to limit Cloud series usage.
+prometheus.relabel "backend" {
+	forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+	rule {
+		source_labels = ["__name__"]
+		regex         = "up|scrape_.*|jvm_.*|process_.*|system_.*|jdbc_connections_.*|hikaricp_.*"
+		action        = "keep"
+	}
+}
+
+// Built into Alloy: no standalone node_exporter service or public port required.
+prometheus.exporter.unix "host" {
+	set_collectors = ["cpu", "meminfo", "loadavg"]
+}
+
+discovery.relabel "host_metrics" {
+	targets = prometheus.exporter.unix.host.targets
+	rule {
+		target_label = "instance"
+		replacement  = sys.env("ZZICGO_METRICS_HOST")
+	}
+	rule {
+		target_label = "host"
+		replacement  = sys.env("ZZICGO_METRICS_HOST")
+	}
+	rule {
+		target_label = "application"
+		replacement  = "zzicgo-host"
+	}
+	rule {
+		target_label = "environment"
+		replacement  = sys.env("ZZICGO_ENVIRONMENT")
+	}
+}
+
+prometheus.scrape "host" {
+	targets         = discovery.relabel.host_metrics.output
+	job_name        = "zzicgo-host"
+	scrape_interval = "30s"
+	scrape_timeout  = "10s"
+	forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
+}
+
+prometheus.remote_write "grafana_cloud" {
+	endpoint {
+		url = sys.env("GRAFANA_CLOUD_METRICS_URL")
+		basic_auth {
+			username = sys.env("GRAFANA_CLOUD_METRICS_USERNAME")
+			password = sys.env("GRAFANA_CLOUD_METRICS_TOKEN")
+		}
+	}
+}
+
 // Start only from newly appended lines on the first run. Alloy's positions in
 // /var/lib/alloy take over after that, so restarts don't duplicate old logs.
 local.file_match "spring" {

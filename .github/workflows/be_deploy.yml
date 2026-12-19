@@ -6,78 +6,112 @@ on:
       - develop
     paths:
       - "ZzicGo_be/**"
+      - ".github/workflows/be_deploy.yml"
   workflow_dispatch:  # 👈 수동 실행 허용
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-production
+  cancel-in-progress: false
 
 jobs:
   # ✅ 1️⃣ Build Job
   build:
-    name: Build Spring Boot
+    name: Build Spring Boot and deployment script
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: temurin
+          java-version: "21"
 
-      - name: Grant execute permission for gradlew
+      # ✅ Spring Boot JAR와 같은 커밋의 deploy.sh를 배포 파일로 묶음
+      - name: Build release bundle
+        working-directory: ZzicGo_be
+        shell: bash
         run: |
-          cd ZzicGo_be
+          set -euo pipefail
+          bash -n deploy/deploy.sh
           chmod +x gradlew
+          ./gradlew clean bootJar
+          mkdir -p build/release
+          jars=(build/libs/*.jar)
+          if [[ ${#jars[@]} -ne 1 || ! -f "${jars[0]}" || "${jars[0]}" == *-plain.jar ]]; then
+            echo "::error::Expected exactly one executable Spring Boot JAR"
+            exit 1
+          fi
+          cp "${jars[0]}" build/release/app.jar
+          cp deploy/deploy.sh build/release/deploy.sh
 
-      - name: Build with Gradle
-        run: |
-          cd ZzicGo_be
-          ./gradlew clean build -x test
-
-      - name: Upload build artifact
+      # ✅ Deploy Job에서 사용할 JAR와 배포 스크립트 업로드
+      - name: Upload release bundle
         uses: actions/upload-artifact@v4
         with:
-          name: ZzicGo-be-jar
-          path: ZzicGo_be/build/libs/*.jar
+          name: ZzicGo-be-release
+          path: ZzicGo_be/build/release/
+          if-no-files-found: error
 
   # ✅ 2️⃣ Deploy Job (Build 성공 시에만 실행)
   deploy:
     name: Deploy to EC2
     runs-on: ubuntu-latest
     needs: build
-
+    env:
+      EC2_HOST: ${{ secrets.EC2_HOST }}
+      EC2_USER: ${{ secrets.EC2_USER }}
+      RELEASE_ID: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - name: Download build artifact
+      - name: Download release bundle
         uses: actions/download-artifact@v4
         with:
-          name: ZzicGo-be-jar
-          path: .
+          name: ZzicGo-be-release
+          path: release
 
-      # ✅ EC2로 jar 파일 전송
-      - name: Transfer JAR to EC2
+      # ✅ EC2 접속용 SSH 키 준비 (GitHub Secrets 사용)
+      - name: Prepare SSH key
         env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USER: ${{ secrets.EC2_USER }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        shell: bash
         run: |
-          echo "$EC2_SSH_KEY" | tr -d '\r' > private_key.pem
-          chmod 600 private_key.pem
+          set -euo pipefail
+          install -m 600 /dev/null private_key.pem
+          printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > private_key.pem
+          ssh-keyscan -H "$EC2_HOST" > known_hosts
 
-          JAR_FILE=$(ls *.jar | sort | tail -n 1)
-          echo "✅ Found JAR: $JAR_FILE"
+      # ✅ EC2로 JAR와 deploy.sh 전송
+      # 실행 중인 JAR를 덮어쓰지 않도록 배포별 releases 디렉터리 사용
+      - name: Transfer JAR and matching deployment script
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n release/deploy.sh
+          ssh -i private_key.pem -o UserKnownHostsFile=known_hosts \
+            "$EC2_USER@$EC2_HOST" \
+            "mkdir -p /home/ubuntu/backend/app /home/ubuntu/backend/releases/$RELEASE_ID"
+          scp -i private_key.pem -o UserKnownHostsFile=known_hosts \
+            release/app.jar release/deploy.sh \
+            "$EC2_USER@$EC2_HOST:/home/ubuntu/backend/releases/$RELEASE_ID/"
 
-          scp -i private_key.pem -o StrictHostKeyChecking=no "$JAR_FILE" $EC2_USER@$EC2_HOST:/home/ubuntu/backend/app/
+      # ✅ 최신 deploy.sh를 /home/ubuntu/backend로 복사한 뒤 배포 및 헬스체크
+      - name: Install latest deployment script and deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -i private_key.pem -o UserKnownHostsFile=known_hosts \
+            "$EC2_USER@$EC2_HOST" \
+            "bash -n /home/ubuntu/backend/releases/$RELEASE_ID/deploy.sh && \
+             sudo install -m 750 /home/ubuntu/backend/releases/$RELEASE_ID/deploy.sh /home/ubuntu/backend/deploy.sh && \
+             sudo bash /home/ubuntu/backend/deploy.sh /home/ubuntu/backend/releases/$RELEASE_ID/app.jar"
 
-      # ✅ EC2에서 배포 스크립트 실행 및 헬스체크
-      - name: Execute Deploy Script & Health Check
-        uses: appleboy/ssh-action@master
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          command_timeout: 10m
-          script: |
-            echo "📦 Received deployment request from GitHub Actions"
-            sudo chmod +x ~/deploy.sh
-            sudo bash ~/deploy.sh
-
+      # ✅ 배포 성공 여부와 관계없이 runner의 SSH 임시 파일 정리
+      - name: Remove local SSH material
+        if: always()
+        shell: bash
+        run: |
+          rm -f private_key.pem known_hosts
