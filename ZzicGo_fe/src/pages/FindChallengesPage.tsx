@@ -1,10 +1,9 @@
-import FilterBar from "../components/challenge/FilterBar";
 import ChallengeCard from "../components/challenge/ChallengeCard";
 import { useChallenges } from "../hooks/useChallenges";
 import { useMyChallenges } from "../hooks/useMyChallenges";
-import { AiOutlineSearch } from "react-icons/ai";
 import { useMemo, useState } from "react";
 import apiClient from "../api/apiClient";
+import { isAxiosError } from "axios";
 import GenericModal from "../components/GeneralModal";
 import ChallengeJoinContent from "../components/challenge/ChallengeJoinContent";
 import { useNavigate } from "react-router-dom";
@@ -18,7 +17,7 @@ type ParticipationCheck = {
 
 export default function FindChallengesPage() {
   const navigate = useNavigate();
-  const { challenges, loading } = useChallenges();
+  const { challenges, loading, error, retry } = useChallenges();
   const { myChallenges } = useMyChallenges();
 
   const [openModal, setOpenModal] = useState(false);
@@ -56,7 +55,6 @@ export default function FindChallengesPage() {
   //👇 참여하기 API 요청
   const handleJoin = async () => {
     const token = localStorage.getItem("accessToken");
-    console.log(token)
 
     if (!selectedChallenge) return;
 
@@ -72,10 +70,11 @@ export default function FindChallengesPage() {
       // alert("참여가 완료되었습니다!");
       navigate(PATH.Z1_MAIN);
       setOpenModal(false);
-    } catch (err: any) {{
-      console.error(err);
-      alert(err.response?.data?.message || "오류가 발생했습니다.");
-}
+    } catch (err: unknown) {
+      alert(
+        (isAxiosError(err) && err.response?.data?.message) ||
+          "오류가 발생했습니다."
+      );
     }
   };
 
@@ -96,38 +95,28 @@ export default function FindChallengesPage() {
             />
         </GenericModal>
 
-        {/* 필터 + 검색창 전체 래핑 */}
-<div className="relative pt-5 bg-white pb-4 shadow-sm">
-
-  {/* 🔒 준비중 오버레이 */}
-  <div className="absolute inset-0 bg-[#E5E5E5]/70 flex items-center justify-center z-20">
-    <div className="bg-gray-300 text-gray-700 px-4 py-2 rounded-full shadow">
-      ⏳ 준비중인 기능입니다
-    </div>
-  </div>
-
-  <FilterBar />
-
-  {/* 검색창 */}
-  <div className="mt-4">
-    <div className="bg-white rounded-full border px-4 py-2 flex items-center">
-      <input
-        type="text"
-        placeholder="검색"
-        className="flex-1 outline-none"
-      />
-      <AiOutlineSearch size={22} />
-    </div>
-  </div>
-
-</div>
-</div>
-
-
+      </div>
 
       {/* 목록 */}
       <div className="px-4 mt-4">
-        {loading && <p>로딩중...</p>}
+        {loading && <p role="status">로딩중...</p>}
+        {!loading && error && (
+          <div role="alert" className="rounded-xl bg-white p-4 text-center">
+            <p className="text-gray-700">{error}</p>
+            <button
+              type="button"
+              onClick={retry}
+              className="mt-3 rounded-xl bg-[#F2BB2C] px-4 py-2"
+            >
+              다시 시도
+            </button>
+          </div>
+        )}
+        {!loading && !error && challenges.length === 0 && (
+          <p className="py-8 text-center text-gray-500">
+            현재 참여할 수 있는 챌린지가 없습니다.
+          </p>
+        )}
 
         {challenges.map((item) => (
           <ChallengeCard
