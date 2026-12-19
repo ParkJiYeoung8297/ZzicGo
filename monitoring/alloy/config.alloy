@@ -31,11 +31,21 @@ prometheus.relabel "backend" {
 
 // Built into Alloy: no standalone node_exporter service or public port required.
 prometheus.exporter.unix "host" {
-	set_collectors = ["cpu", "meminfo", "loadavg"]
+	// meminfo includes SwapTotal/SwapFree; filesystem includes space and inodes.
+	set_collectors = ["cpu", "meminfo", "loadavg", "vmstat", "filesystem"]
+
+	vmstat {
+		// Kernel OOM kills and swap I/O counters only; JVM OOME is logged separately.
+		fields = "^(oom_kill|pswpin|pswpout)$"
+	}
 }
 
 discovery.relabel "host_metrics" {
 	targets = prometheus.exporter.unix.host.targets
+	rule {
+		target_label = "job"
+		replacement  = "zzicgo-host"
+	}
 	rule {
 		target_label = "instance"
 		replacement  = sys.env("ZZICGO_METRICS_HOST")
