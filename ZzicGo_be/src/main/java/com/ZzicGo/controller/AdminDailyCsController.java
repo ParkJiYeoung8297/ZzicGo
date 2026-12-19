@@ -2,6 +2,7 @@ package com.ZzicGo.controller;
 
 import com.ZzicGo.controller.docs.AdminDailyCsControllerDocs;
 import com.ZzicGo.dto.AdminDailyCsPageResponse;
+import com.ZzicGo.dto.AdminDailyCsDetailResponse;
 import com.ZzicGo.dto.AdminDailyCsStatus;
 import com.ZzicGo.global.CustomResponse;
 import com.ZzicGo.service.AdminDailyCsService;
@@ -21,6 +22,12 @@ public class AdminDailyCsController implements AdminDailyCsControllerDocs {
             @RequestParam(required = false) AdminDailyCsStatus status) {
         return CustomResponse.ok(service.getDays(page, size, status));
     }
+    @Override
+    @GetMapping("/{id}")
+    public CustomResponse<AdminDailyCsDetailResponse> getDay(@PathVariable Long id) {
+        return CustomResponse.ok(service.getDay(id));
+    }
+
     @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
     @ResponseStatus(org.springframework.http.HttpStatus.BAD_REQUEST)
     public CustomResponse<Void> invalidParameter() {

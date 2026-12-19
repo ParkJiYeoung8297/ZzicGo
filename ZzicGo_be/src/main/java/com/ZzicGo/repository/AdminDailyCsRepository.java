@@ -3,7 +3,6 @@ package com.ZzicGo.repository;
 import com.ZzicGo.domain.cs.DailyCsDay;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,7 +13,7 @@ public interface AdminDailyCsRepository extends JpaRepository<DailyCsDay, Long> 
     @Query(value = """
             select d.id as id, d.date as date, d.scheduledAt as scheduledAt,
                    d.generationCompleted as generationCompleted, count(q.id) as questionCount,
-                   max(d.introduction) as introduction
+                   max(d.introduction) as introduction, max(d.review) as review
             from DailyCsDay d left join DailyCsQuestion q on q.day = d
             where (:status is null
                 or (:status = 'DRAFT' and d.generationCompleted = false)
@@ -31,20 +30,10 @@ public interface AdminDailyCsRepository extends JpaRepository<DailyCsDay, Long> 
             """)
     Page<DaySummary> findDays(@Param("status") String status, @Param("now") LocalDateTime now, Pageable pageable);
 
-    @Query("""
-            select q.day.id as dayId, q.question as question
-            from DailyCsQuestion q where q.day.id in :dayIds order by q.day.id, q.id
-            """)
-    List<QuestionSummary> findQuestionSummaries(@Param("dayIds") List<Long> dayIds);
-
-    interface QuestionSummary {
-        Long getDayId();
-        String getQuestion();
-    }
-
     interface DaySummary {
         Long getId();
         String getIntroduction();
+        String getReview();
         LocalDate getDate();
         LocalDateTime getScheduledAt();
         boolean getGenerationCompleted();

@@ -45,3 +45,29 @@ export async function fetchAdminDailyCsDays(
   if (!body.isSuccess || !body.result) throw new Error("Admin Daily CS list unavailable");
   return body.result;
 }
+
+export type AdminDailyCsQuestion = {
+  id: number;
+  question: string;
+  answer: string;
+  publishedAt: string;
+  published: boolean;
+};
+
+export type AdminDailyCsDetail = {
+  summary: AdminDailyCsDay;
+  introduction: string | null;
+  review: string | null;
+  questions: AdminDailyCsQuestion[];
+};
+
+export class AdminDailyCsNotFoundError extends Error {}
+
+export async function fetchAdminDailyCsDay(id: number, signal?: AbortSignal): Promise<AdminDailyCsDetail> {
+  const response = await adminFetch(`/cs/days/${id}`, { signal });
+  if (response.status === 404) throw new AdminDailyCsNotFoundError();
+  if (!response.ok) throw new Error("Admin Daily CS detail failed");
+  const body = await response.json();
+  if (!body.isSuccess || !body.result) throw new Error("Admin Daily CS detail unavailable");
+  return body.result;
+}

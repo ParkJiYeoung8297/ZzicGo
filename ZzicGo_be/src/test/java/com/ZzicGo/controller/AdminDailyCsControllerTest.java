@@ -171,6 +171,40 @@ class AdminDailyCsControllerTest {
         verifyNoInteractions(adminDailyCsService);
     }
 
+    @Test
+    void returnsRealDetailByDatabaseId() throws Exception {
+        when(users.findByProviderAndProviderId(Provider.GOOGLE, "admin-test"))
+                .thenReturn(Optional.of(User.builder().providerId("admin-test").role(Role.ADMIN).status(Status.ACTIVE).build()));
+        var summary = new AdminDailyCsDayResponse(7L, java.time.LocalDate.of(2026, 12, 14),
+                LocalDateTime.of(2026, 12, 14, 7, 0), true, 1, com.ZzicGo.dto.AdminDailyCsStatus.PUBLISHED,
+                44, List.of("HTTP 캐시"));
+        var question = new com.ZzicGo.dto.DailyCsDto.QuestionView(12L, "실제 질문", "실제 답변", null, null, null, false);
+        when(adminDailyCsService.getDay(7L)).thenReturn(new com.ZzicGo.dto.AdminDailyCsDetailResponse(
+                summary, "소개", "복습", List.of(question)));
+        var response = mvc.perform(get("/api/z1/admin/cs/days/7").with(adminSession())).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        var result = objectMapper.readTree(response.getContentAsByteArray()).path("result");
+        assertThat(result.path("summary").path("day").asInt()).isEqualTo(44);
+        assertThat(result.path("questions").get(0).path("answer").asText()).isEqualTo("실제 답변");
+        verify(adminDailyCsService).getDay(7L);
+    }
+
+    @Test
+    void detailRequiresAdminSession() throws Exception {
+        var response = mvc.perform(get("/api/z1/admin/cs/days/7")).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(401);
+        verifyNoInteractions(adminDailyCsService);
+    }
+
+    @Test
+    void missingDetailReturnsNotFound() throws Exception {
+        when(users.findByProviderAndProviderId(Provider.GOOGLE, "admin-test"))
+                .thenReturn(Optional.of(User.builder().providerId("admin-test").role(Role.ADMIN).status(Status.ACTIVE).build()));
+        when(adminDailyCsService.getDay(7L)).thenThrow(new com.ZzicGo.global.CustomException(com.ZzicGo.global.GeneralErrorCode.NOT_FOUND_404));
+        var response = mvc.perform(get("/api/z1/admin/cs/days/7").with(adminSession())).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(404);
+    }
+
     private RequestPostProcessor adminSession() {
         return googleSession("admin-test", "ROLE_ADMIN");
     }

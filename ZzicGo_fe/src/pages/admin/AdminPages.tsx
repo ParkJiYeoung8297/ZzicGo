@@ -215,6 +215,7 @@ export function AdminMembersPage() {
 export function AdminDataPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const detailState = { listSearch: params.toString() };
   const statusParam = params.get("status") ?? "";
   const status = isAdminDailyCsStatus(statusParam) ? statusParam : undefined;
   const requestedPage = Number(params.get("page") ?? 1);
@@ -263,9 +264,15 @@ export function AdminDataPage() {
                 <thead><tr><th scope="col">회차</th><th scope="col">주제</th><th scope="col" aria-sort="descending">공개 예정일 <span aria-hidden="true">↓</span></th><th scope="col">문항 수</th><th scope="col">상태</th></tr></thead>
                 <tbody>
                   {data.days.map((day) => (
-                    <tr key={day.id}>
-                      <th scope="row">{day.day === null ? "회차 미등록" : `Day ${day.day}`}</th>
-                      <td><span className="admin-data-topics" title={day.topics.join(", ")}>{day.topics.join(", ") || "주제 미등록"}</span></td>
+                    <tr key={day.id} className="admin-clickable-row" onClick={(event) => {
+                      if (!(event.target instanceof Element) || !event.target.closest("a")) navigate(`${PATH.ADMIN_DATA}/${day.id}`, { state: detailState });
+                    }}>
+                      <th scope="row"><Link className="admin-row-link" to={`${PATH.ADMIN_DATA}/${day.id}`} state={detailState}>{day.day === null ? "회차 미등록" : `Day ${day.day}`}</Link></th>
+                      <td>{day.topics.length > 0 ? (
+                        <ul className="admin-data-topics" aria-label="주제">
+                          {day.topics.map((topic, index) => <li key={`${index}-${topic}`} className="admin-data-topic">{topic}</li>)}
+                        </ul>
+                      ) : <span className="admin-detail-note">주제 미등록</span>}</td>
                       <td><time dateTime={day.scheduledAt.slice(0, 10)}>{day.scheduledAt.slice(0, 10)}</time></td>
                       <td>{day.questionCount}개</td><td><Status value={adminDailyCsStatusLabels[day.status]} /></td>
                     </tr>
