@@ -4,7 +4,10 @@ import { Link, useLocation, useNavigate, useOutletContext, useParams, type To } 
 import { PATH } from "../../constants/paths";
 import type { AdminOutlet } from "./AdminLayout";
 import type { AdminMember } from "./adminMembers";
-import { csDays, getMockQuestions } from "./adminMockData";
+import { useQuery } from "@tanstack/react-query";
+import { AdminSessionExpiredError } from "../../api/adminAuth";
+import AdminCsContent from "./AdminCsContent";
+import { AdminDailyCsNotFoundError, adminDailyCsStatusLabels, fetchAdminDailyCsDay } from "../../api/adminDailyCs";
 
 function DetailHeading({ backTo, backLabel, title, action }: {
   backTo: To;
@@ -155,22 +158,52 @@ function openPreviewWindow(event: MouseEvent<HTMLAnchorElement>) {
   previewWindow.location.replace(event.currentTarget.href);
 }
 
-export function AdminDataDetailPage() {
+function useAdminDataDetail() {
   const { dayId } = useParams();
-  const { state } = useLocation();
-  const backTo = { pathname: PATH.ADMIN_DATA, search: state?.listSearch ?? "" };
-  const day = csDays.find(({ day }) => String(day) === dayId);
+  const navigate = useNavigate();
+  const id = Number(dayId);
+  const validId = Number.isSafeInteger(id) && id > 0;
+  const query = useQuery({
+    queryKey: ["admin-daily-cs-detail", id],
+    queryFn: ({ signal }) => fetchAdminDailyCsDay(id, signal),
+    enabled: validId,
+    retry: false,
+    gcTime: 0,
+  });
+  useEffect(() => {
+    if (query.error instanceof AdminSessionExpiredError) navigate(PATH.ADMIN_LOGIN, { replace: true });
+  }, [query.error, navigate]);
+  return { ...query, validId };
+}
 
-  if (!day) {
-    return <DetailHeading backTo={PATH.ADMIN_DATA} backLabel="데이터 목록" title="회차를 찾을 수 없어요" />;
+function DataDetailStatus({ query, backTo }: { query: ReturnType<typeof useAdminDataDetail>; backTo: To }) {
+  if (!query.validId || query.error instanceof AdminDailyCsNotFoundError) {
+    return <DetailHeading backTo={backTo} backLabel="데이터 목록" title="회차를 찾을 수 없어요" />;
   }
-
-  const questions = getMockQuestions(day);
   return (
     <>
-      <DetailHeading backTo={backTo} backLabel="데이터 목록" title={`Daily CS · Day ${day.day}`}
+      <DetailHeading backTo={backTo} backLabel="데이터 목록" title="Daily CS" />
+      {query.error ? <div className="admin-result-note" role="alert">
+        <p>데이터를 불러오지 못했어요.</p>
+        <button type="button" className="admin-secondary-button" onClick={() => void query.refetch()} disabled={query.isFetching}>다시 시도</button>
+      </div> : <p className="admin-result-note" role="status">데이터를 불러오는 중이에요.</p>}
+    </>
+  );
+}
+
+export function AdminDataDetailPage() {
+  const { state } = useLocation();
+  const backTo = { pathname: PATH.ADMIN_DATA, search: state?.listSearch ?? "" };
+  const query = useAdminDataDetail();
+  if (!query.validId || !query.data || query.error) return <DataDetailStatus query={query} backTo={backTo} />;
+  const { summary: day, introduction, questions, review } = query.data;
+  const title = day.day === null ? "Daily CS · 회차 미등록" : `Daily CS · Day ${day.day}`;
+  const status = adminDailyCsStatusLabels[day.status];
+  return (
+    <>
+      <DetailHeading backTo={backTo} backLabel="데이터 목록" title={title}
         action={
-          <Link className="admin-primary-button" to={`${PATH.ADMIN_DATA}/${day.day}/preview`} target="_blank" rel="noopener" onClick={openPreviewWindow}>
+          <Link className="admin-primary-button" to={`${PATH.ADMIN_DATA}/${day.id}/preview`} target="_blank" rel="noopener" onClick={openPreviewWindow}>
             <HiOutlineEye aria-hidden="true" /> 미리보기 <span className="sr-only">(새 창)</span>
           </Link>
         } />
@@ -178,46 +211,40 @@ export function AdminDataDetailPage() {
         <section className="admin-card">
           <div className="admin-card-heading"><h2>회차 정보</h2></div>
           <DetailFields entries={[
-            ["공개 예정일", <time dateTime={day.date}>{day.date}</time>],
+            ["주제", day.topics.length > 0 ? (
+              <ul className="admin-data-topics" aria-label="주제">
+                {day.topics.map((topic, index) => <li key={`${index}-${topic}`} className="admin-data-topic">{topic}</li>)}
+              </ul>
+            ) : <span className="admin-detail-note">주제 미등록</span>],
+            ["공개 예정일", <time dateTime={day.scheduledAt.slice(0, 10)}>{day.scheduledAt.slice(0, 10)}</time>],
             ["문항 수", `${questions.length}개`],
-            ["상태", <span className="admin-status" data-status={day.status}>{day.status}</span>],
+            ["상태", <span className="admin-status" data-status={status}>{status}</span>],
           ]} />
         </section>
-        <section className="admin-card">
-          <div className="admin-card-heading"><h2>문항 및 답변</h2></div>
-          <ol className="admin-detail-list">
-            {questions.map(({ id, title, answer }, index) => (
-              <li key={id}>
-                <details><summary>{index + 1}. {title}</summary><pre className="admin-answer-source">{answer}</pre></details>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <AdminCsContent key={day.id} introduction={introduction} questions={questions} review={review} />
       </div>
     </>
   );
 }
 
 export function AdminDataPreviewPage() {
-  const { dayId } = useParams();
-  const day = csDays.find(({ day }) => String(day) === dayId);
-
-  if (!day) {
-    return <DetailHeading backTo={PATH.ADMIN_DATA} backLabel="데이터 목록" title="회차를 찾을 수 없어요" />;
-  }
-
+  const query = useAdminDataDetail();
+  if (!query.validId || !query.data || query.error) return <DataDetailStatus query={query} backTo={PATH.ADMIN_DATA} />;
+  const { summary: day } = query.data;
   return (
     <main className="admin-full-preview">
       <iframe
-        key={day.day}
+        key={day.id}
         className="admin-cs-preview"
-        title={`Daily CS Day ${day.day} 미리보기`}
+        title={`Daily CS ${day.day === null ? day.date : `Day ${day.day}`} 미리보기`}
         src="/daily-cs/index.html?preview=1"
         onLoad={({ currentTarget }) => currentTarget.contentWindow?.postMessage({
           type: "zzicgo:daily-cs-preview",
           date: day.date,
           day: day.day,
-          questions: getMockQuestions(day),
+          introduction: query.data.introduction,
+          review: query.data.review,
+          questions: query.data.questions,
         }, window.location.origin)}
       />
     </main>

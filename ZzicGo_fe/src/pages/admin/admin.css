@@ -160,7 +160,7 @@
 .admin-row-link { font-weight: 700; }
 .admin-row-link:hover { text-decoration: underline; }
 .admin-detail-heading .admin-text-link { margin-bottom: 12px; }
-.admin-detail-stack { display: grid; gap: 16px; }
+.admin-detail-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .admin-detail-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; padding: 0 22px 22px; }
 .admin-detail-fields dt { color: var(--admin-muted); font-size: 13px; }
 .admin-detail-fields dd { margin-top: 5px; min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 650; }
@@ -169,7 +169,7 @@
 .admin-detail-list li + li { border-top: 1px solid var(--admin-line); }
 .admin-detail-list summary { cursor: pointer; font-weight: 650; }
 .admin-detail-note, .admin-result-note { padding: 0 22px 16px; color: var(--admin-muted); font-size: 14px; }
-.admin-answer-source { margin-top: 10px; padding: 12px; border-radius: 8px; background: #f4f7fb; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.admin-answer-source { margin: 0; padding: 18px 20px; border: 1px solid var(--admin-line); border-radius: 10px; background: #f8fafc; color: #34445a; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.75; tab-size: 4; }
 .admin-confirm { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; padding: 0 22px 18px; }
 .admin-confirm p { flex-basis: 100%; font-size: 14px; }
 .admin-shell .admin-primary-button,
@@ -236,3 +236,60 @@
 .admin-withdraw-dialog .admin-modal-actions { padding: 18px 0 0; border: 0; }
 .admin-full-preview { min-height: 100dvh; background: #fff; }
 .admin-full-preview .admin-cs-preview { height: 100dvh; border: 0; border-radius: 0; }
+
+.admin-data-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 14rem;
+  max-width: 36rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+}
+.admin-data-topic {
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid #e4e9f0;
+  border-radius: 6px;
+  color: #49586c;
+  background: #f7f9fc;
+  font-size: 12px;
+  line-height: 1.6;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.admin-detail-fields .admin-data-topics { min-width: 0; }
+
+/* Daily CS detail: read-only Markdown source. */
+.admin-cs-content-card .admin-card-heading { border-bottom: 1px solid var(--admin-line); padding-block: 17px; }
+.admin-cs-content-body { padding: 22px; min-width: 0; }
+.admin-cs-section-toggle > summary { cursor: pointer; list-style: none; border-radius: 17px; }
+.admin-cs-section-toggle > summary::-webkit-details-marker { display: none; }
+.admin-cs-section-toggle:not([open]) > summary { border-bottom: 0; }
+.admin-cs-section-toggle[open] > summary { border-radius: 17px 17px 0 0; }
+.admin-cs-section-toggle > summary:hover { background: #f7faff; }
+.admin-cs-section-toggle > summary:focus-visible { outline: 2px solid var(--admin-blue); outline-offset: 2px; }
+.admin-cs-section-toggle > summary svg { flex: none; width: 18px; height: 18px; color: var(--admin-muted); }
+.admin-cs-section-toggle[open] > summary svg { transform: rotate(180deg); }
+
+.admin-cs-empty { font-size: 14px; color: var(--admin-muted); }
+.admin-cs-question-list { display: grid; gap: 12px; padding: 16px 22px 22px; list-style: none; }
+.admin-cs-question-list > li { min-width: 0; border: 1px solid var(--admin-line); border-radius: 12px; }
+.admin-cs-question-list summary { display: flex; align-items: center; gap: 12px; padding: 16px; cursor: pointer; list-style: none; }
+.admin-cs-question-list summary::-webkit-details-marker { display: none; }
+.admin-cs-question-list summary:hover { background: #f7faff; border-radius: 12px; }
+.admin-cs-question-list summary:focus-visible { outline: 2px solid var(--admin-blue); outline-offset: 2px; border-radius: 12px; }
+.admin-cs-question-number { display: grid; place-items: center; flex: 0 0 30px; height: 30px; border-radius: 8px; background: #eaf1ff; color: var(--admin-blue); font-size: 13px; font-weight: 750; }
+.admin-cs-question-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 750; line-height: 1.6; overflow-wrap: anywhere; }
+.admin-cs-question-list summary svg { flex: none; width: 18px; height: 18px; color: var(--admin-muted); }
+.admin-cs-question-list details[open] summary svg { transform: rotate(180deg); }
+.admin-cs-question-body { min-width: 0; border-top: 1px solid var(--admin-line); padding: 20px; }
+@media (max-width: 720px) {
+  .admin-cs-content-body, .admin-cs-question-body { padding: 14px; }
+  .admin-cs-question-list { padding: 12px 14px 14px; }
+  .admin-cs-question-list summary { gap: 9px; padding: 12px; }
+  .admin-answer-source { padding: 12px; font-size: 13px; }
+}

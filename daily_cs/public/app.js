@@ -250,18 +250,18 @@ if (preview) {
   dateInput.disabled = true;
   document.querySelector('.schedule').hidden = true;
   document.querySelector('.feedback').hidden = true;
-  document.querySelector('.storage-note').textContent = '샘플 미리보기에서의 풀이 기록은 저장되지 않아요.';
+  document.querySelector('.storage-note').textContent = '관리자 미리보기에서의 풀이 기록은 저장되지 않아요.';
   document.querySelectorAll('a.brand').forEach(link => link.removeAttribute('href'));
-  statusNode.textContent = '샘플 문항을 불러오고 있어요…';
+  statusNode.textContent = '미리 볼 문항을 불러오고 있어요…';
   window.addEventListener('message', event => {
     if (event.source !== window.parent || event.origin !== location.origin) return;
     const data = event.data;
     if (data?.type !== 'zzicgo:daily-cs-preview' || typeof data.date !== 'string' ||
-        !isDate(data.date) || !Number.isSafeInteger(data.day) || !Array.isArray(data.questions) ||
+        !isDate(data.date) || !(data.day === null || Number.isSafeInteger(data.day)) || !Array.isArray(data.questions) ||
         !data.questions.every(question => question && typeof question.question === 'string' &&
           typeof question.answer === 'string' && Number.isSafeInteger(question.id))) return;
     dateInput.value = data.date;
-    document.querySelector('#daily-title').textContent = `Day ${data.day}`;
+    document.querySelector('#daily-title').textContent = data.day === null ? data.date : `Day ${data.day}`;
     completed = new Set();
     renderDay(data, '미리 볼 문항이 없어요.');
   });
