@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
+import { HiArrowDown } from "react-icons/hi2";
 import { useChallengeHistoryInfinite } from "../hooks/useChallengeHistoryInfinite";
 import HistoryCard from "../components/history/HistoryCard";
 import VisibilityDropdown from "../components/history/VisibilityDropdown";
@@ -131,28 +132,40 @@ function HistoryTimeline({ challengeId, title, visibility, onLatest }: {
             <button type="button" onClick={() => void loadOlder()} className="underline">이전 인증 다시 불러오기</button>
           ) : ""}
         </span>
-        <button type="button" onClick={onLatest} className="underline">최신 인증으로</button>
       </div>
-      <div ref={scrollRef} onScroll={handleScroll}
-        className="min-h-0 flex-1 overflow-y-auto px-4 pb-4" style={{ overflowAnchor: "none" }}>
-        <div ref={contentRef} className="flex flex-col gap-4">
-          {isPending && <p className="text-center">인증을 불러오는 중...</p>}
-          {isError && !data && <div role="alert" className="text-center">
-            인증을 불러오지 못했습니다. <button onClick={() => void query.refetch()} className="underline">다시 시도</button>
-          </div>}
-          {!isPending && !isError && histories.length === 0 && <p className="text-center">아직 인증이 없습니다.</p>}
-          {histories.map((history, index) => {
-            const isMine = Number(history.userId) === myUserId;
-            const currentDate = formatDate(history.createdAt);
-            const showDate = index === 0 || currentDate !== formatDate(histories[index - 1].createdAt);
-            return <div key={history.historyId} data-history-id={history.historyId}>
-              {showDate && <div className="text-center text-gray-600 text-sm my-4">{currentDate}</div>}
-              <div className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                <HistoryCard item={history} isMine={isMine} visibility={history.visibility} onEdit={isMine ? handleEdit : undefined} />
-              </div>
-            </div>;
-          })}
+      <div className="relative min-h-0 flex-1">
+        <div ref={scrollRef} onScroll={handleScroll}
+          className="h-full overflow-x-hidden overflow-y-auto px-4 pb-20 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={{ overflowAnchor: "none" }}>
+          <div ref={contentRef} className="flex flex-col gap-4">
+            {isPending && <p className="text-center">인증을 불러오는 중...</p>}
+            {isError && !data && <div role="alert" className="text-center">
+              인증을 불러오지 못했습니다. <button onClick={() => void query.refetch()} className="underline">다시 시도</button>
+            </div>}
+            {!isPending && !isError && histories.length === 0 && <p className="text-center">아직 인증이 없습니다.</p>}
+            {histories.map((history, index) => {
+              const isMine = Number(history.userId) === myUserId;
+              const currentDate = formatDate(history.createdAt);
+              const showDate = index === 0 || currentDate !== formatDate(histories[index - 1].createdAt);
+              return <div key={history.historyId} data-history-id={history.historyId}>
+                {showDate && <div className="text-center text-gray-600 text-sm my-4">{currentDate}</div>}
+                <div className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                  <HistoryCard item={history} isMine={isMine} visibility={history.visibility} onEdit={isMine ? handleEdit : undefined} />
+                </div>
+              </div>;
+            })}
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={onLatest}
+          aria-label="최신 인증으로 이동"
+          title="최신 인증으로 이동"
+          disabled={isPending}
+          className="absolute bottom-5 right-5 z-10 flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-lg transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 disabled:opacity-50"
+        >
+          <HiArrowDown className="h-6 w-6" aria-hidden="true" />
+        </button>
       </div>
     </>
   );
