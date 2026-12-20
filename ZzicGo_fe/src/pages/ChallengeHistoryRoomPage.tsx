@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { useChallengeHistoryInfinite } from "../hooks/useChallengeHistoryInfinite";
 import HistoryCard from "../components/history/HistoryCard";
@@ -10,162 +10,150 @@ import type { HistoryItem } from "../api/chat";
 
 export default function ChallengeHistoryRoomPage() {
   const { challengeId } = useParams();
-  const numericChallengeId = Number(challengeId);
-  const navigate = useNavigate();
-
   const location = useLocation();
-  const { title } = location.state || { title: "" };
-
+  const title = location.state?.title ?? "인증방";
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
-
+  const [entry, setEntry] = useState(0);
   const myUserId = getMyUserId();
 
-  const {
-    data,
-    fetchNextPage,
-    isFetchingNextPage,
-    hasNextPage,
-  } = useChallengeHistoryInfinite(numericChallengeId, visibility);
+  return (
+    <div className="bg-[#F6E5B1] h-dvh flex flex-col overflow-hidden">
+      <div className="p-4 flex shrink-0 justify-between items-center">
+        <h1 className="text-lg font-bold">{title}</h1>
+        <VisibilityDropdown visibility={visibility} setVisibility={setVisibility} />
+      </div>
+      <HistoryTimeline
+        key={`${challengeId}:${myUserId}:${visibility}:${entry}`}
+        challengeId={Number(challengeId)} title={title} visibility={visibility}
+        onLatest={() => setEntry(value => value + 1)}
+      />
+    </div>
+  );
+}
 
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const isFirstRender = useRef(true);
+function HistoryTimeline({ challengeId, title, visibility, onLatest }: {
+  challengeId: number;
+  title: string;
+  visibility: "PUBLIC" | "PRIVATE";
+  onLatest: () => void;
+}) {
+  const navigate = useNavigate();
+  const myUserId = getMyUserId();
+  const query = useChallengeHistoryInfinite(challengeId, visibility);
+  const { data, fetchNextPage, hasNextPage, isFetching, isPending, isError, isFetchNextPageError } = query;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const initialized = useRef(false);
+  const adjusting = useRef(false);
+  const fetching = useRef(false);
+  const anchor = useRef<{ id: string; offset: number } | null>(null);
+  const pinned = useRef(false);
 
-  /** ==============================
-   *  🔥 무한 스크롤: 위로 스크롤 시 이전 페이지 로드
-   * ============================== */
-  const handleScroll = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    // console.log("🌀 scrollTop:", el.scrollTop);
-    // console.log("🌀 scrollHeight:", el.scrollHeight);
-    // console.log("🌀 clientHeight:", el.clientHeight);
-    // console.log("🌀 hasNextPage:", hasNextPage);
-    // console.log("🌀 isFetchingNextPage:", isFetchingNextPage);
-
-    if (el.scrollTop <= 40 && hasNextPage && !isFetchingNextPage) {
-      const oldHeight = el.scrollHeight;
-      console.log("🚀 fetchNextPage 실행됨!");
-
-      fetchNextPage().then(() => {
-        requestAnimationFrame(() => {
-          const newHeight = el.scrollHeight;
-          el.scrollTop = newHeight - oldHeight;
-        });
-      });
-    }
-  };
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-
-    el.addEventListener("scroll", handleScroll);
-    return () => el.removeEventListener("scroll", handleScroll);
-  }, [hasNextPage, isFetchingNextPage]);
-
-  /** ==============================
-   * 🔥 최초 렌더에서 최신 메시지를 맨 아래로 스크롤
-   * ============================== */
-  const scrollToBottom = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
-  };
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-
-    // 첫 렌더 때만 실행
-    if (isFirstRender.current) {
-      requestAnimationFrame(() => {
-        scrollToBottom();
-
-        // 이미지/텍스트 로딩 높이 변화를 고려해 한 번 더
-        setTimeout(() => {
-          scrollToBottom();
-          isFirstRender.current = false;
-        }, 50);
-      });
-    }
+  const histories = useMemo(() => {
+    const unique = new Map<number, HistoryItem>();
+    data?.pages.forEach(page => page.histories.forEach(history => unique.set(history.historyId, history)));
+    return [...unique.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.historyId - b.historyId);
   }, [data]);
 
-  /** ==============================
-   * 🔥 페이지 데이터 평탄화 (ASC → 페이지역순 → flat)
-   * ============================== */
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !data) return;
 
-  const pagesASC =
-    data?.pages.map((page) =>
-      [...page.histories].sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() -
-          new Date(b.createdAt).getTime()
-      )
-    ) ?? [];
+    adjusting.current = true;
+    if (!initialized.current) {
+      el.scrollTop = el.scrollHeight;
+      initialized.current = true;
+    } else if (anchor.current) {
+      const node = el.querySelector<HTMLElement>(`[data-history-id="${anchor.current.id}"]`);
+      if (node) {
+        el.scrollTop += node.getBoundingClientRect().top - el.getBoundingClientRect().top - anchor.current.offset;
+      }
+      anchor.current = null;
+    }
+    pinned.current = el.scrollHeight - el.clientHeight - el.scrollTop < 40;
+    const frame = requestAnimationFrame(() => { adjusting.current = false; });
+    return () => cancelAnimationFrame(frame);
+  }, [data]);
 
-  const histories = [...pagesASC].reverse().flat();
+  useEffect(() => {
+    const el = scrollRef.current;
+    const content = contentRef.current;
+    if (!el || !content) return;
 
-  const handleEdit = (item: HistoryItem) => {
-    navigate(PATH.GO_HISTORY_EDIT(item.historyId), {
-      state: {
-        history: item,
-        challengeId: numericChallengeId,
-        title,
-      },
+    // Keep the latest card in view while images/fonts or the viewport change size.
+    const observer = new ResizeObserver(() => {
+      if (initialized.current && pinned.current && !anchor.current && !fetching.current) {
+        el.scrollTop = el.scrollHeight;
+      }
     });
+    observer.observe(content);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const loadOlder = async () => {
+    const el = scrollRef.current;
+    if (!el || fetching.current || isFetching || !hasNextPage || !initialized.current) return;
+
+    const top = el.getBoundingClientRect().top;
+    const first = [...el.querySelectorAll<HTMLElement>("[data-history-id]")]
+      .find(node => node.getBoundingClientRect().bottom > top);
+    if (first) {
+      anchor.current = { id: first.dataset.historyId!, offset: first.getBoundingClientRect().top - top };
+    }
+    pinned.current = false;
+    fetching.current = true;
+    try {
+      const result = await fetchNextPage();
+      if (result.isError) anchor.current = null;
+    } finally {
+      fetching.current = false;
+    }
   };
 
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el || adjusting.current || !initialized.current) return;
+
+    pinned.current = el.scrollHeight - el.clientHeight - el.scrollTop < 40;
+    if (el.scrollTop <= 80 && !isFetchNextPageError) void loadOlder();
+  };
+
+  const handleEdit = (history: HistoryItem) => navigate(PATH.GO_HISTORY_EDIT(history.historyId), {
+    state: { history, challengeId, title },
+  });
+
   return (
-    <div className="bg-[#F6E5B1] h-screen flex flex-col">
-      {/* Header */}
-      <div className="p-4 flex justify-between items-center">
-        <h1 className="text-lg font-bold">{title}</h1>
-
-        <VisibilityDropdown
-          visibility={visibility}
-          setVisibility={setVisibility}
-        />
+    <>
+      <div className="flex min-h-6 justify-between items-center px-4 pb-2 text-sm shrink-0">
+        <span role="status">
+          {isFetching ? "불러오는 중..." : isFetchNextPageError ? (
+            <button type="button" onClick={() => void loadOlder()} className="underline">이전 인증 다시 불러오기</button>
+          ) : ""}
+        </span>
+        <button type="button" onClick={onLatest} className="underline">최신 인증으로</button>
       </div>
-
-      {/* Scrollable content */}
-      <div
-        ref={scrollRef}
-        className="flex-1 overflow-y-auto flex flex-col gap-4 px-4 pb-4"
-      >
-        {histories.map((h, index) => {
-          const isMine = Number(h.userId) === myUserId;
-
-          const currentDate = formatDate(h.createdAt);
-          const prevDate =
-            index > 0 ? formatDate(histories[index - 1].createdAt) : null;
-
-          const showDate = currentDate !== prevDate;
-
-          return (
-            <div key={h.historyId}>
-              {showDate && (
-                <div className="text-center text-gray-600 text-sm my-4">
-                  {currentDate}
-                </div>
-              )}
-
+      <div ref={scrollRef} onScroll={handleScroll}
+        className="min-h-0 flex-1 overflow-y-auto px-4 pb-4" style={{ overflowAnchor: "none" }}>
+        <div ref={contentRef} className="flex flex-col gap-4">
+          {isPending && <p className="text-center">인증을 불러오는 중...</p>}
+          {isError && !data && <div role="alert" className="text-center">
+            인증을 불러오지 못했습니다. <button onClick={() => void query.refetch()} className="underline">다시 시도</button>
+          </div>}
+          {!isPending && !isError && histories.length === 0 && <p className="text-center">아직 인증이 없습니다.</p>}
+          {histories.map((history, index) => {
+            const isMine = Number(history.userId) === myUserId;
+            const currentDate = formatDate(history.createdAt);
+            const showDate = index === 0 || currentDate !== formatDate(histories[index - 1].createdAt);
+            return <div key={history.historyId} data-history-id={history.historyId}>
+              {showDate && <div className="text-center text-gray-600 text-sm my-4">{currentDate}</div>}
               <div className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                <HistoryCard
-                  item={h}
-                  isMine={isMine}
-                  visibility={h.visibility}
-                  onEdit={isMine ? handleEdit : undefined}
-                />
+                <HistoryCard item={history} isMine={isMine} visibility={history.visibility} onEdit={isMine ? handleEdit : undefined} />
               </div>
-            </div>
-          );
-        })}
-
-        {/* 로딩 표시 */}
-        {isFetchingNextPage && (
-          <div className="text-center text-gray-500">불러오는 중...</div>
-        )}
+            </div>;
+          })}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

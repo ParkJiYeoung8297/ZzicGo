@@ -43,17 +43,20 @@ export async function fetchChatMessages({
   roomId,
   cursor,
   visibility,
-  size = 25,
+  size = 10,
+  signal,
 }: {
   roomId: number;
   cursor: string | null;
   visibility: "PUBLIC" | "PRIVATE";
   size?: number;
+  signal?: AbortSignal;
 }): Promise<HistoryResponse> {
   const res = await apiClient.get<ApiResponse<HistoryResponse>>(
     
     `/api/z1/challenges/${roomId}/histories`,
     {
+      signal,
       params: {
         cursor,
         size,
