@@ -167,7 +167,8 @@ public class HistoryService {
         }
         
         Cursor decoded = cursorEncoder.decode(cursor);
-        Pageable pageable = PageRequest.of(0, size);
+        int pageSize = Math.max(1, Math.min(size, 100));
+        Pageable pageable = PageRequest.of(0, pageSize + 1);
 
         // 🔥 히스토리 조회
         List<History> histories;
@@ -192,6 +193,11 @@ public class HistoryService {
         }
         else {
             throw new CustomException(HistoryException.HISTORY_INVALID_VISIBILITY);
+        }
+
+        boolean more = histories.size() > pageSize;
+        if (more) {
+            histories = histories.subList(0, pageSize);
         }
 
         List<Long> ids = histories.stream().map(History::getId).toList();
@@ -225,7 +231,7 @@ public class HistoryService {
         String nextCursor = null;
         boolean hasMore = false;
 
-        if (!histories.isEmpty()) {
+        if (more) {
             History last = histories.get(histories.size() - 1);
             nextCursor = cursorEncoder.encode(last.getCreatedAt(), last.getId());
             hasMore = true;
@@ -366,6 +372,4 @@ public class HistoryService {
             history.updateVisibility(visibility); // 🔥 아래에서 설명
         }
     }
-
-
 }
