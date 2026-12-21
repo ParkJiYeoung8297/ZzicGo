@@ -25,7 +25,7 @@ export default function ChallengeJoinContent({
         </button>
 
         <button
-          className="flex-1 py-2 rounded-xl bg-[#F2BB2C] text-white"
+          className="flex-1 py-2 rounded-xl app-primary-button bg-[#2563EB] text-white"
           onClick={onConfirm}
         >
           참여하기

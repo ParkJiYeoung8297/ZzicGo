@@ -29,6 +29,8 @@ import EditProfilePage from "./pages/mypage/EditProfilePage";
 
 import DailyCsPage from "./pages/DailyCsPage";
 import MainPage from "./pages/MainPage";
+import MyChallengesPage from "./pages/MyChallengesPage";
+import InterviewPage from "./pages/InterviewPage";
 import FindChallengesPage from "./pages/FindChallengesPage";
 import ChallengeHistoryRoomPage from "./pages/ChallengeHistoryRoomPage";
 
@@ -39,8 +41,12 @@ import OAuthCallbackPage from "./pages/auth/OAuthCallbackPage";
 
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
-  // Public page: outside the app login layout.
-  { path: "/cs", element: <DailyCsPage /> },
+  // Shared navigation without requiring a member session.
+  { element: <RootLayout publicPage />, children: [
+    { path: "/cs", element: <DailyCsPage /> },
+    { path: "/learn/interview", element: <InterviewPage /> },
+    { path: "/interview", element: <InterviewPage /> },
+  ] },
   { path: PATH.ADMIN_LOGIN, element: <AdminLoginPage />, loader: finishAdminGoogleLogin },
   { path: `${PATH.ADMIN_DATA}/:dayId/preview`, element: <AdminDataPreviewPage />, loader: requireAdminSession },
   {
@@ -80,7 +86,8 @@ const router = createBrowserRouter([
     path: PATH.Z1_ROOT,
     element: <RootLayout />,
     children: [
-      { index: true, element: <MainPage /> }, 
+      { index: true, element: <MainPage /> },
+      { path: PATH.Z1_MY_CHALLENGES, element: <MyChallengesPage /> },
       { path: PATH.Z1_CHALLENGES, element: < FindChallengesPage/> },
       { path: PATH.Z1_UPLOAD, element: < UploadPage/> },
       { path: PATH.Z1_HISTORY_EDIT, element: < EditHistoryPage/> },
@@ -104,7 +111,7 @@ export default function App() {
     router.subscribe,
     () => router.state.location.pathname,
   );
-  const isDailyCsPage = pathname === "/cs" || pathname === "/cs/";
+  const isPublicLearningPage = /^\/(cs|interview|learn\/interview)\/?$/.test(pathname);
   const isAdminPage = pathname === PATH.ADMIN || pathname.startsWith(`${PATH.ADMIN}/`);
 
   useEffect(() => {
@@ -121,11 +128,11 @@ export default function App() {
     <>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
-        {!isDailyCsPage && !isAdminPage && <InstallPromptBanner />}
+        {!isPublicLearningPage && !isAdminPage && <InstallPromptBanner />}
       </QueryClientProvider>
 
       <AuthExpiredModal
-        open={authExpired && !isAdminPage}
+        open={authExpired && !isAdminPage && !isPublicLearningPage}
         onClose={() => setAuthExpired(false)}
       />
     </>

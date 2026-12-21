@@ -41,6 +41,9 @@ function loadCompleted(date) {
 function saveCompleted() {
   if (preview) return;
   memory[dateInput.value] = [...completed];
+  if (currentQuestions.length > 0 && currentQuestions.every(q => completed.has(q.id))) {
+    window.ZzicGoActivity?.complete("cs");
+  }
   try { localStorage.setItem(`daily-cs:${dateInput.value}`, JSON.stringify([...completed])); }
   catch { storageAvailable = false; }
   document.querySelector('.storage-note').textContent = storageAvailable

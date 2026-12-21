@@ -35,8 +35,9 @@ export default function UploadPage() {
     try {
       
       await upload(participationId, images, content, visibility);
+      window.ZzicGoActivity?.complete("challenge");
       // alert("업로드 완료!");
-      navigate(PATH.Z1_MAIN);
+      navigate(PATH.Z1_MY_CHALLENGES);
     } catch (error: any) {
       alert(error.response?.data?.message || "업로드 중 오류가 발생했습니다.");
     } finally {
@@ -49,7 +50,7 @@ export default function UploadPage() {
       {/* 🔙 상단 헤더 */}
       <div className="flex items-center gap-2 px-4 py-3">
         {loading && <Spinner />}
-        <button onClick={() => navigate(PATH.Z1_MAIN)}>
+        <button onClick={() => navigate(PATH.Z1_MY_CHALLENGES)}>
           <IoChevronBack className="text-2xl text-gray-800" />
         </button>
         <h1 className="text-xl font-semibold text-gray-900">사진 업로드</h1>
@@ -109,7 +110,7 @@ export default function UploadPage() {
         {/* 🟡 공유 버튼 */}
         <button
           onClick={handleSubmit}
-          className="mt-6 w-full bg-[#F4C542] py-4 rounded-2xl text-lg font-semibold text-gray-800"
+          className="mt-6 w-full app-primary-button bg-[#2563EB] py-4 rounded-2xl text-lg font-semibold text-gray-800"
         >
           공유
         </button>

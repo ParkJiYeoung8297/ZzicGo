@@ -1,0 +1,59 @@
+/* Shared visual tokens for the two public learning documents. */
+:root {
+  color-scheme: light;
+  --bg: #fff;
+  --card: #fff;
+  --text: #1e3043;
+  --sub: #697582;
+  --accent: #2563eb;
+  --accent-text: #fff;
+  --border: #e7e8eb;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+body { background: var(--bg); color: var(--text); font-family: inherit; }
+:is(button, input, a, summary, select):focus-visible { outline: 3px solid #2563eb; outline-offset: 4px; }
+input { accent-color: var(--accent); }
+.learning-embedded .learning-daily-cs > header,
+.learning-embedded .learning-daily-cs > footer { display: none; }
+.learning-daily-cs main { max-width: 900px; }
+.learning-daily-cs .intro { padding-top: 36px; padding-bottom: 32px; }
+.learning-daily-cs h1 { font-size: clamp(28px, 4vw, 36px); color: var(--text); letter-spacing: -1px; }
+.learning-daily-cs :is(h2,h3,h4,.markdown strong) { color: var(--text); }
+.learning-daily-cs :is(.eyebrow,.question-number,.progress-row #progress-count,.weekly-group>h3) { color: #2563eb; }
+.learning-daily-cs :is(.schedule,#day-introduction,.feedback) { background: #eff6ff; color: #365c91; }
+.learning-daily-cs :is(.schedule,.timezone,#day-introduction strong) { color: #365c91; }
+.learning-daily-cs :is(.brand-icon,.dot,#progress-bar,.retry,.feedback a,.view-switch input:checked+.switch-track) { background: #2563eb; }
+.learning-daily-cs .feedback a:hover { background: #1d4ed8; }
+.learning-daily-cs :is(.question-card,.review-card,.weekly-group,.view-options) { border-color: var(--border); border-radius: 16px; }
+.learning-daily-cs .question-card.completed { border-color: #bfdbfe; }
+.learning-daily-cs .heart-button[aria-pressed=true] { background: #dbeafe; color: #1d4ed8; }
+.learning-daily-cs .markdown code { color: #365c91; background: #f1f5f9; }
+.learning-daily-cs .markdown pre code { color: #4e5968; background: transparent; }
+.learning-daily-cs .view-switch input:focus-visible+.switch-track { outline-color: #2563eb; }
+.learning-interview { display: block; padding: 64px 24px 36px; }
+.learning-interview main { margin: 0 auto; max-width: 780px; text-align: left; }
+.learning-interview h1 { font-size: clamp(25px, 4vw, 34px); color: var(--text); letter-spacing: -.8px; margin-bottom: 24px; }
+.learning-interview :is(.card,.stopwatch,.speech-settings) { border-color: var(--border); border-radius: 16px; background: var(--card); }
+.learning-interview :is(.card,.stopwatch) { box-shadow: 0 3px 8px #1e304308; }
+.learning-interview .card { min-height: 220px; }
+.learning-interview .category { color: #2563eb; }
+.learning-interview .primary { background: #2563eb; color: #fff; }
+.learning-interview .stopwatch { text-align: center; }
+.learning-interview .library-toggle { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
+.learning-interview .stopwatch-controls .stopwatch-toggle { background: #2563eb; }
+.learning-interview .stopwatch-controls .stopwatch-toggle[aria-pressed=true] { background: #1e40af; }
+.learning-daily-cs .particle { color: #60a5fa; }
+@media (max-width: 560px) {
+  .learning-daily-cs .intro { padding-top: 24px; }
+  .learning-interview { padding: 64px 18px 28px; }
+  .learning-interview .card { padding: 28px 20px; }
+}
+
+.learning-daily-cs main, .learning-interview main { width: 100%; margin-inline: auto; }
+
+.learning-interview :is(.question, .category) { width: 100%; text-align: center; }
+.learning-daily-cs .eyebrow { color: #1e3043; }
+.learning-daily-cs #day-introduction { color: #1e3043; }
+.learning-daily-cs #day-introduction :is(.markdown, strong, h2, h3, h4) { color: #1e3043; }
