@@ -30,13 +30,13 @@ export default function SocialLoginPage() {
           onClick={() => handleSocialLogin("naver")}
         />
 
-        <SocialButton
+        {/* <SocialButton
           provider="kakao"
           text="카카오로 시작하기"
           bgColor="bg-[#FEE500] hover:bg-[#fada00]"
           icon={<RiKakaoTalkFill className="text-2xl" />}
           onClick={() => handleSocialLogin("kakao")}
-        />
+        /> */}
 
         <Link
           to="/cs"
