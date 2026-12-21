@@ -12,6 +12,10 @@ const isDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) &&
 let activeRequest;
 let currentQuestions = [];
 let completed = new Set();
+let savingCompletion = false;
+let loadedSession = null;
+const sessionKey = () => { try { return localStorage.getItem('accessToken'); } catch { return null; } };
+const isMember = () => window.DailyCsProgress?.isMember() === true;
 let memory = {};
 let storageAvailable = true;
 const readingModeInput = document.querySelector('#reading-mode');
@@ -39,13 +43,14 @@ function loadCompleted(date) {
   } catch { storageAvailable = false; return new Set(memory[date] || []); }
 }
 function saveCompleted() {
-  if (preview) return;
+  if (preview || isMember()) return;
   memory[dateInput.value] = [...completed];
+  if (currentQuestions.length > 0 && currentQuestions.every(q => completed.has(q.id))) {
+    window.ZzicGoActivity?.complete("cs");
+  }
   try { localStorage.setItem(`daily-cs:${dateInput.value}`, JSON.stringify([...completed])); }
   catch { storageAvailable = false; }
-  document.querySelector('.storage-note').textContent = storageAvailable
-    ? '♥ 풀이 체크는 이 브라우저에 저장돼요. 로그인 없이 누구나 공부할 수 있어요.'
-    : '브라우저 저장을 사용할 수 없어 풀이 체크는 현재 페이지에서만 유지돼요.';
+  document.querySelector('.storage-note').textContent = '';
 }
 function updateProgress() {
   const count = currentQuestions.filter(q => completed.has(q.id)).length;
@@ -115,10 +120,34 @@ function renderQuestion(q, index) {
     label.textContent = checked ? '♥ 풀었어요' : '♡ 풀었어요';
     card.classList.toggle('completed', checked);
   }
-  button.addEventListener('click', () => {
-    if (completed.has(q.id)) completed.delete(q.id);
-    else { completed.add(q.id); burst(button); }
-    saveCompleted(); sync(); updateProgress();
+  button.addEventListener('click', async () => {
+    if (savingCompletion) return;
+    if (!preview && sessionKey() !== loadedSession) { void load(); return; }
+    const date = dateInput.value;
+    const next = !completed.has(q.id);
+    if (preview || !isMember()) {
+      if (next) { completed.add(q.id); burst(button); } else completed.delete(q.id);
+      saveCompleted(); sync(); updateProgress();
+      return;
+    }
+    savingCompletion = true;
+    dateInput.disabled = true;
+    questionsNode.querySelectorAll('.heart-button').forEach(item => { item.disabled = true; });
+    try {
+      const result = await window.DailyCsProgress.set(date, q.id, next);
+      if (sessionKey() !== loadedSession) { void load(); return; }
+      if (dateInput.value !== date) return;
+      completed = new Set(result.completedQuestionIds);
+      questionsNode.replaceChildren(...currentQuestions.map(renderQuestion));
+      updateProgress();
+      statusNode.textContent = '';
+    } catch (error) {
+      statusNode.textContent = error.message;
+    } finally {
+      savingCompletion = false;
+      dateInput.disabled = false;
+      questionsNode.querySelectorAll('.heart-button').forEach(item => { item.disabled = false; });
+    }
   });
   sync(); bottom.append(hint, button); card.append(top, title, difficulty, prompt, answerSections, bottom);
   return card;
@@ -210,6 +239,7 @@ function renderDay(day, emptyMessage) {
 }
 
 async function load() {
+  const session = sessionKey();
   const date = dateInput.value;
   if (!isDate(date) || date > koreanToday()) return;
   activeRequest?.abort(); const controller = new AbortController(); activeRequest = controller;
@@ -239,7 +269,11 @@ async function load() {
     const data = await response.json();
     if (!data.isSuccess || !Array.isArray(data.result?.questions)) throw new Error('invalid response');
     if (activeRequest !== controller) return;
-    completed = loadCompleted(date);
+    completed = isMember()
+      ? new Set((await window.DailyCsProgress.read(date)).completedQuestionIds) : loadCompleted(date);
+    if (activeRequest !== controller) return;
+    if (session !== sessionKey()) { void load(); return; }
+    loadedSession = session;
     renderDay(data.result, emptyQuestionsMessage(date));
   } catch {
     if (activeRequest !== controller) return;
@@ -270,5 +304,6 @@ if (preview) {
   dateInput.value = requestedDate && isDate(requestedDate) && requestedDate <= koreanToday() ? requestedDate : koreanToday();
   dateInput.max = koreanToday();
   dateInput.addEventListener('change', load); retry.addEventListener('click', load);
+  window.addEventListener('storage', event => { if (event.key === 'accessToken' || event.key === null) void load(); });
   load();
 }

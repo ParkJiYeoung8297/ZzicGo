@@ -11,7 +11,7 @@ export interface UserInfo {
   profileImageUrl: string | null;
 }
 
-export function useUserInfo() {
+export function useUserInfo(enabled = true) {
   const [user, setUser] = useState<UserInfo>({
     id: 0,
     nickname: "",
@@ -28,6 +28,7 @@ export function useUserInfo() {
 
   // ▶ 페이지 진입 시 자동 호출
   useEffect(() => {
+    if (!enabled) return;
     const fetchUser = async () => {
       try {
         const res = await apiClient.get("/api/z1/users/me");
@@ -40,7 +41,7 @@ export function useUserInfo() {
     };
 
     fetchUser();
-  }, []);
+  }, [enabled]);
 
   return { user, updateUser };
 }

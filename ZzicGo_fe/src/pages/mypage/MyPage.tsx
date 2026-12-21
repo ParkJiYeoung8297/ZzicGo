@@ -1,10 +1,11 @@
 // src/pages/MyPage.tsx
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import UserAvatar from "../../components/mypage/UserAvatar";
 import InfoRow from "../../components/mypage/InfoRow";
 import ActivityHeatmap from "../../components/mypage/ActivityHeatmap";
+import { useActivity } from "../../hooks/useActivity";
 import { useUserInfo } from "../../hooks/useUserInfo";
 import apiClient from "../../api/apiClient";
 import { PATH } from "../../constants/paths";
@@ -14,6 +15,8 @@ export default function MyPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useUserInfo();
+  const { days, summary } = useActivity();
+  const totalDays = Object.values(days).filter(activities => activities.length > 0).length;
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [withdrawalError, setWithdrawalError] = useState("");
 
@@ -40,18 +43,12 @@ export default function MyPage() {
   };
 
   return (
-    <div className="bg-[#F7E7C4] min-h-screen flex justify-center">
+    <div className="profile-page min-h-screen flex justify-center">
       <div className="w-full max-w-md">
 
         {/* 🔥 1. 헤더 */}
         <div className="p-5 pb-3">
-          <div
-            className="flex items-center gap-2 cursor-pointer"
-            onClick={() => navigate(-1)}
-          >
-            <span className="text-2xl">←</span>
-            <span className="text-lg font-semibold">마이페이지</span>
-          </div>
+          <h1 className="text-lg font-semibold">마이페이지</h1>
         </div>
 
         {/* 🔥 2. 프로필카드 */}
@@ -70,7 +67,7 @@ export default function MyPage() {
                 </div>
 
                 <button
-                  className="bg-[#F7C954] text-gray-800 px-4 py-2 rounded-full text-sm shadow-sm mt-2 w-fit"
+                  className="profile-edit-button px-4 py-2 text-sm mt-2 w-fit"
                   onClick={() => navigate(PATH.Z1_MY_PROFILE_PAGE)}
                 >
                   내 정보 수정 →
@@ -83,49 +80,13 @@ export default function MyPage() {
           </div>
         </div>
 
-        {/* 🔥 3+4. 연타/활동일 + 히트맵 */}
-        <div className="relative px-5 mt-4">
-          <div className="opacity-40 pointer-events-none">
-
-            {/* 연타/총 활동일 */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div className="bg-white p-5 rounded-2xl shadow text-center">
-                <div className="text-sm text-gray-600">연타</div>
-                <div className="text-xl font-bold">60일 🔥</div>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl shadow text-center">
-                <div className="text-sm text-gray-600">총 활동일</div>
-                <div className="text-xl font-bold">65일</div>
-              </div>
-            </div>
-
-            <ActivityHeatmap />
+        <section className="profile-activity px-5 mt-5" aria-label="나의 활동 기록">
+          <div className="profile-stats">
+            <div><span>연속 활동일</span><strong>{summary.streak}<small>일</small></strong></div>
+            <div><span>총 활동일</span><strong>{totalDays}<small>일</small></strong></div>
           </div>
-
-          {/* 🔒 준비중 */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="bg-gray-300 text-gray-700 px-4 py-2 rounded-full shadow font-medium -translate-y-14">
-              ⏳ 준비중인 기능입니다
-            </div>
-          </div>
-        </div>
-
-          <Link
-            to="/cs"
-            className="mx-5 mt-6 flex items-center justify-between rounded-xl bg-blue-50 px-4 py-4 font-semibold text-blue-600 transition hover:bg-blue-100 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
-          >
-            <span>매일 CS 풀기</span>
-            <span aria-hidden="true">→</span>
-          </Link>
-
-          <a
-            href="/interview"
-            className="mx-5 mt-3 flex items-center justify-between rounded-xl bg-indigo-50 px-4 py-4 font-semibold text-indigo-600 transition hover:bg-indigo-100 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
-          >
-            <span>인터뷰 질문 뽑기</span>
-            <span aria-hidden="true">→</span>
-          </a>
+          <ActivityHeatmap days={days} />
+        </section>
 
         {/* 🔥 5. 설정 */}
         <div className="mx-5 bg-white mt-6 rounded-xl shadow px-4 py-2">

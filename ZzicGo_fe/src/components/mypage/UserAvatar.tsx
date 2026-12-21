@@ -13,7 +13,8 @@ export default function UserAvatar({
     <>
         <img
       src={finalUrl}
-      className="rounded-full object-cover"
+      alt="프로필"
+      className="user-avatar rounded-full object-cover"
       style={{ width: size, height: size }}
     />
     

@@ -114,20 +114,20 @@ export default function Calendar({
   };
 
   return (
-    <div className="mx-auto w-80 max-w-full rounded-2xl bg-white p-4 shadow-md">
-      <div className="mb-3 flex items-center justify-between">
-        <button onClick={prevMonth} className="text-lg">
+    <div className="challenge-calendar-panel">
+      <div className="calendar-month">
+        <button type="button" aria-label="이전 달" onClick={prevMonth} className="text-lg">
           &lt;
         </button>
         <span className="text-lg font-semibold">
           {year}년 {month + 1}월
         </span>
-        <button onClick={nextMonth} className="text-lg">
+        <button type="button" aria-label="다음 달" onClick={nextMonth} className="text-lg">
           &gt;
         </button>
       </div>
 
-      <div className="mb-2 grid grid-cols-7 text-center text-sm text-gray-500">
+      <div className="calendar-weekdays">
         <div>일</div>
         <div>월</div>
         <div>화</div>
@@ -137,7 +137,7 @@ export default function Calendar({
         <div>토</div>
       </div>
 
-      <div className="grid grid-cols-7 gap-2 text-center">
+      <div className="calendar-dates">
         {calendarDays.map((item, i) => {
           const isToday =
             item.type === "current" &&
@@ -156,11 +156,14 @@ export default function Calendar({
           const isHighlighted = highlightedDateSet.has(toDateKey(currentDate));
 
           return (
-            <div
+            <button
+              type="button"
+              aria-label={`${toDateKey(currentDate)} 선택`}
+              aria-pressed={isSelected}
               key={i}
               onClick={() => handleSelectDay(item)}
               className={`
-                mx-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full
+                calendar-date
                 ${item.type !== "current" ? "text-gray-300" : "text-gray-900"}
                 ${isHighlighted ? "bg-yellow-300 font-bold text-[#6B440B]" : ""}
                 ${isSelected ? "ring-2 ring-[#D98B00]" : ""}
@@ -169,7 +172,7 @@ export default function Calendar({
               `}
             >
               {item.day}
-            </div>
+            </button>
           );
         })}
       </div>

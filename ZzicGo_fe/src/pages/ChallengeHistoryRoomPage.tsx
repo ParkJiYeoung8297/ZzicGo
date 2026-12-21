@@ -3,6 +3,7 @@ import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { HiArrowDown } from "react-icons/hi2";
 import { useChallengeHistoryInfinite } from "../hooks/useChallengeHistoryInfinite";
 import HistoryCard from "../components/history/HistoryCard";
+import BackButton from "../components/BackButton";
 import VisibilityDropdown from "../components/history/VisibilityDropdown";
 import { formatDate } from "../utils/formatDate";
 import { getMyUserId } from "../utils/auth";
@@ -18,9 +19,9 @@ export default function ChallengeHistoryRoomPage() {
   const myUserId = getMyUserId();
 
   return (
-    <div className="bg-[#F6E5B1] h-dvh flex flex-col overflow-hidden">
+    <div className="history-room bg-[#F6E5B1] h-dvh flex flex-col overflow-hidden">
       <div className="p-4 flex shrink-0 justify-between items-center">
-        <h1 className="text-lg font-bold">{title}</h1>
+        <div className="flex min-w-0 items-center gap-2"><BackButton fallback={PATH.Z1_MY_CHALLENGES} /><h1 className="truncate text-lg font-bold">{title}</h1></div>
         <VisibilityDropdown visibility={visibility} setVisibility={setVisibility} />
       </div>
       <HistoryTimeline

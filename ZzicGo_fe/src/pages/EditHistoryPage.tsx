@@ -313,7 +313,7 @@ export default function EditHistoryPage() {
 
         <button
           onClick={handleSubmit}
-          className="mt-6 w-full rounded-2xl bg-[#F4C542] py-4 text-lg font-semibold text-gray-800"
+          className="mt-6 w-full rounded-2xl app-primary-button bg-[#2563EB] py-4 text-lg font-semibold text-gray-800"
           disabled={loading}
         >
           {loading ? "수정 중..." : "수정 완료"}

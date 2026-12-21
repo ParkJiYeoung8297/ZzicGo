@@ -7,7 +7,6 @@ on:
       - develop
     paths:
       - "ZzicGo_fe/**"
-      - "daily_cs/public/**"
   workflow_dispatch:
 
 jobs:

@@ -74,6 +74,7 @@ public class UserService {
         userRepository.deleteFcmTokensByUserId(userId);
         userRepository.deleteNotificationsByUserId(userId);
         userRepository.deleteNotificationSettingsByUserId(userId);
+        userRepository.deleteDailyCsCompletionsByUserId(userId);
         userRepository.delete(user);
         if (!imageKeys.isEmpty()) {
             events.publishEvent(new AccountWithdrawalImages(userId, List.copyOf(imageKeys)));

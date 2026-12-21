@@ -15,8 +15,6 @@ public class DailyCsDay {
     private LocalDate date;
     @Column(nullable = false)
     private boolean generationCompleted;
-    @Column(nullable = false)
-    private long heartCount;
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
     @Column(nullable = false)

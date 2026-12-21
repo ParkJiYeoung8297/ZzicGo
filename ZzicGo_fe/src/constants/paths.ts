@@ -10,6 +10,7 @@ export const PATH = {
 
   // Root: Z1_ROOT
   Z1_ROOT: "/z1",
+  Z1_MY_CHALLENGES: "/z1/my-challenges",
   Z1_MAIN: "/z1",   // index : true
   Z1_CHALLENGES: "challenges",
 

@@ -68,7 +68,7 @@ export default function FindChallengesPage() {
     try {
       await apiClient.post(`/api/z1/challenges/${selectedChallenge.id}/me`);
       // alert("참여가 완료되었습니다!");
-      navigate(PATH.Z1_MAIN);
+      navigate(PATH.Z1_MY_CHALLENGES);
       setOpenModal(false);
     } catch (err: unknown) {
       alert(
@@ -106,7 +106,7 @@ export default function FindChallengesPage() {
             <button
               type="button"
               onClick={retry}
-              className="mt-3 rounded-xl bg-[#F2BB2C] px-4 py-2"
+              className="mt-3 rounded-xl app-primary-button bg-[#2563EB] px-4 py-2"
             >
               다시 시도
             </button>

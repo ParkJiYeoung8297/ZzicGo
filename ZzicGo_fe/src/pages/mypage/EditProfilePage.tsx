@@ -83,7 +83,7 @@ export default function EditProfilePage() {
             disabled={imageUploading}
           >
             <UserAvatar size={110} imageUrl={user.profileImageUrl} />
-            <span className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center rounded-full bg-[#F7C954] text-white shadow">
+            <span className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center rounded-full app-primary-button bg-[#2563EB] text-white shadow">
               <FaPen size={12} />
             </span>
           </button>
@@ -154,7 +154,7 @@ export default function EditProfilePage() {
 
       {/* 저장 버튼 */}
       <button
-        className="w-full bg-[#F7C954] text-gray-800 p-4 rounded-2xl mt-12 font-semibold"
+        className="w-full app-primary-button bg-[#2563EB] text-gray-800 p-4 rounded-2xl mt-12 font-semibold"
         onClick={handleSave}
         disabled={loading}
       >
