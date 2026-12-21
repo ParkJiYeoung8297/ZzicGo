@@ -8,7 +8,6 @@
   const toggleQuestionButton = $("toggle-question");
   const filterEl = $("filter");
   const drawButton = $("draw");
-  const resetButton = $("reset");
   const replayButton = $("replay");
   const speechStatus = $("speech-status");
   const speechRate = $("speech-rate");
@@ -129,7 +128,6 @@
       stopwatchToggle.textContent = "시작";
       stopwatchToggle.setAttribute("aria-pressed", "false");
       renderStopwatch();
-      if (selectedId !== null && elapsedMs >= 1000) window.ZzicGoActivity?.complete("interview");
       return;
     }
 
@@ -366,23 +364,81 @@
     updateStatus();
     resetStopwatch();
     renderLibrary();
+    const record = readTodayQuestions().filter(question => String(question.id) !== selectedId);
+    savePreference(todayQuestionsKey(), JSON.stringify([{ ...item, openedAt: new Date().toISOString() }, ...record]));
+    window.ZzicGoActivity?.complete("interview");
+    updateTodayRecord();
     readQuestion(item.question);
   }
 
-  function reset() {
-    stopReading();
-    replayButton.disabled = true;
-    selectedId = null;
-    renderLibrary();
-    categoryEl.textContent = "";
-    questionEl.textContent = "버튼을 눌러 질문을 뽑아 보세요";
-    questionEl.classList.add("placeholder");
-    renderQuestionVisibility();
-    updateStatus();
+  const todayQuestionsKey = () => `interview.questions:${window.ZzicGoActivity?.dateKey()}`;
+
+  function readTodayQuestions() {
+    try {
+      const record = JSON.parse(readPreference(todayQuestionsKey()) || "[]");
+      return Array.isArray(record) ? record.filter(item => item && typeof item.question === "string") : [];
+    } catch {
+      return [];
+    }
   }
 
+  const todayTimeFormatter = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit",
+  });
+
+  function updateTodayRecord() {
+    const activity = window.ZzicGoActivity;
+    const completed = activity?.read()[activity.dateKey()]?.includes("interview") ?? false;
+    const record = readTodayQuestions();
+    $("today-record-status").textContent = `완료된 질문 ${record.length}개`;
+    $("reset-today").disabled = !completed && record.length === 0;
+    const visible = $("today-favorites-only").checked
+      ? record.filter(item => favorites.has(String(item.id))) : record;
+    $("today-question-list").replaceChildren(...visible.map(item => {
+      const id = String(item.id);
+      const row = libraryItem.content.firstElementChild.cloneNode(true);
+      const button = row.querySelector(".question-select");
+      const favorite = row.querySelector(".question-favorite");
+      const openedAt = new Date(item.openedAt);
+      const time = Number.isNaN(openedAt.getTime()) ? "시간 기록 없음" : todayTimeFormatter.format(openedAt);
+      row.querySelector(".question-list-meta").textContent = [item.category, time].filter(Boolean).join(" · ");
+      row.querySelector(".question-list-text").textContent = item.question;
+      favorite.setAttribute("aria-label", `즐겨찾기: ${item.question}`);
+      renderFavorite(favorite, favorites.has(id));
+      favorite.addEventListener("click", () => {
+        toggleFavorite(id);
+        updateTodayRecord();
+        const index = visible.indexOf(item);
+        const replacement = $("today-question-list").children[index];
+        (replacement?.querySelector(".question-favorite") ?? $("today-favorites-only")).focus();
+      });
+      button.addEventListener("click", () => {
+        showQuestion(item);
+        setLibraryOpen(false);
+        questionCard.scrollIntoView({ block: "nearest" });
+      });
+      return row;
+    }));
+  }
+
+  function selectLibraryView(showToday) {
+    $("today-panel").hidden = !showToday;
+    $("questions-panel").hidden = showToday;
+    $("today-tab").setAttribute("aria-pressed", String(showToday));
+    $("questions-tab").setAttribute("aria-pressed", String(!showToday));
+    updateTodayRecord();
+  }
+
+  $("today-favorites-only").addEventListener("change", updateTodayRecord);
+  $("today-tab").addEventListener("click", () => selectLibraryView(true));
+  $("questions-tab").addEventListener("click", () => selectLibraryView(false));
+
   drawButton.addEventListener("click", draw);
-  resetButton.addEventListener("click", reset);
+  $("reset-today").addEventListener("click", () => {
+    savePreference(todayQuestionsKey(), "[]");
+    window.ZzicGoActivity?.remove("interview");
+    updateTodayRecord();
+  });
   replayButton.addEventListener("click", () => readQuestion(questionEl.textContent));
   toggleQuestionButton.addEventListener("click", () => {
     questionHidden = !questionHidden;
@@ -395,7 +451,7 @@
     if (selectedId !== null) toggleFavorite(selectedId);
   });
   favoritesOnly.addEventListener("change", renderLibrary);
-  libraryToggle.addEventListener("click", () => setLibraryOpen(!libraryOpen));
+  libraryToggle.addEventListener("click", () => { if (!libraryOpen) selectLibraryView(false); setLibraryOpen(!libraryOpen); });
   libraryClose.addEventListener("click", () => setLibraryOpen(false));
   libraryBackdrop.addEventListener("click", () => setLibraryOpen(false));
   narrowScreen.addEventListener("change", () => {
@@ -449,7 +505,6 @@
       questionEl.textContent = "버튼을 눌러 질문을 뽑아 보세요";
       filterEl.disabled = false;
       drawButton.disabled = false;
-      resetButton.disabled = false;
       updateStatus();
     })
     .catch(() => {

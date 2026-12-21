@@ -19,14 +19,23 @@
       ).map(([date, activities]) => [date, activities.filter(kind => kinds.includes(kind))]));
     } catch { return memory; }
   }
-  function complete(kind) {
+  function complete(kind, date = dateKey()) {
     if (!kinds.includes(kind)) return;
-    const date = dateKey();
     const data = read();
+    if (data[date]?.includes(kind)) return;
     data[date] = [...new Set([...(data[date] || []), kind])];
     memory = data;
     try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* Session memory fallback. */ }
     window.dispatchEvent(new Event('zzicgo:activity'));
   }
-  window.ZzicGoActivity = { read, complete, dateKey };
+  function remove(kind, date = dateKey()) {
+    const data = read();
+    if (!data[date]?.includes(kind)) return;
+    data[date] = data[date].filter(item => item !== kind);
+    if (!data[date].length) delete data[date];
+    memory = data;
+    try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* Session memory fallback. */ }
+    window.dispatchEvent(new Event('zzicgo:activity'));
+  }
+  window.ZzicGoActivity = { read, complete, remove, dateKey };
 })();

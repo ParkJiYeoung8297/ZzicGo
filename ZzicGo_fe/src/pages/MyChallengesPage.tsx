@@ -1,3 +1,4 @@
+import { syncChallengeActivity } from '../api/challengeActivity';
 import { useEffect, useRef, useState } from "react";
 import { FaCamera } from "react-icons/fa";
 import { FaCheckCircle } from "react-icons/fa";
@@ -268,7 +269,19 @@ export default function MyChallengesPage() {
     historyId: number;
   }) => {
     try {
+      const allRecords = Object.values(myHistoryMap).flat();
+      const deleted = allRecords.find(item => item.historyId === history.historyId);
       await apiClient.delete(`/api/z1/history/${history.historyId}`);
+      if (deleted) {
+        const date = deleted.createdAt.slice(0, 10);
+        const remaining = allRecords.some(item => item.historyId !== history.historyId
+          && item.createdAt.slice(0, 10) === date && item.images.length > 0);
+        if (!remaining) window.ZzicGoActivity?.remove('challenge', date);
+        void syncChallengeActivity(date).then(completed => {
+          if (completed) window.ZzicGoActivity?.complete('challenge', date);
+          else window.ZzicGoActivity?.remove('challenge', date);
+        }).catch(() => { /* Reconcile on the next online refresh. */ });
+      }
       setMyHistoryMap((prev) => ({
         ...prev,
         [history.participationId]: (prev[history.participationId] ?? []).filter(

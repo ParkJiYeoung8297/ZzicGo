@@ -30,7 +30,7 @@ export function activitySummary(days: ActivityDays, today = koreaDateKey()) {
     completed: days[today] ?? [],
     week: ['월', '화', '수', '목', '금', '토', '일'].map((label, index) => {
       const date = shiftDay(monday, index);
-      return { label, date, done: active(date), today: date === today };
+      return { label, date, count: Math.min(new Set(days[date] ?? []).size, 3), done: active(date), today: date === today };
     }),
   };
 }

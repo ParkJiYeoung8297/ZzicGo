@@ -203,10 +203,12 @@
 .weekly-streak-days li:not(:last-child)::after { content: ''; position: absolute; height: 2px; background: #e5e8ee; top: 49px; left: 50%; width: 100%; }
 .weekly-streak-weekday { font-size: 13px; font-weight: 600; line-height: 20px; }
 .weekly-streak-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid #e2e6ed; border-radius: 50%; background: #fff; color: #fff; font-size: 20px; }
-.weekly-streak-days .is-done .weekly-streak-dot { background: #3478ef; border-color: #3478ef; }
-.weekly-streak-days .is-today .weekly-streak-dot { box-shadow: 0 0 0 6px #d7e6ff; }
+.weekly-streak-days .level-1 .weekly-streak-dot { background: #6b9be8; border-color: #6b9be8; color: #fff; }
+.weekly-streak-days .level-2 .weekly-streak-dot { background: #417edb; border-color: #417edb; color: #fff; }
+.weekly-streak-days .level-3 .weekly-streak-dot { background: #2563eb; border-color: #2563eb; color: #fff; }
+.weekly-streak-days .is-today .weekly-streak-dot { box-shadow: 0 0 0 3px #e1ecfc; }
 .weekly-streak-date { display: grid; place-items: center; width: 28px; height: 28px; margin-top: 0; color: #939baa; font-size: 13px; }
-.weekly-streak-days .is-today .weekly-streak-date { color: #fff; background: #3478ef; border-radius: 50%; }
+.weekly-streak-days .is-today .weekly-streak-date { color: #2563eb; background: #edf4ff; border-radius: 50%; }
 @media (min-width: 1024px) { .growth-home > .weekly-streak { max-width: 680px; margin-inline: auto; } }
 @media (max-width: 359px) { .weekly-streak { padding: 20px 14px; } .weekly-streak-dot { width: 28px; height: 28px; } .weekly-streak-days li:not(:last-child)::after { top: 47px; } }
 
@@ -220,3 +222,7 @@
   .weekly-streak-days li:not(:last-child)::after { top: 40px; }
   .weekly-streak-date { width: 24px; height: 24px; font-size: 12px; margin-top: 4px; }
 }
+
+.weekly-streak-dot { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.weekly-streak-dot svg { stroke-width: 3; }
+.weekly-streak-date { font-weight: 550; }

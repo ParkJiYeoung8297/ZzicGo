@@ -5,7 +5,8 @@ declare global {
   interface Window {
     ZzicGoActivity?: {
       read: () => ActivityDays;
-      complete: (kind: ActivityKind) => void;
+      complete: (kind: ActivityKind, date?: string) => void;
+      remove: (kind: ActivityKind, date?: string) => void;
       dateKey: (date?: Date) => string;
     };
   }

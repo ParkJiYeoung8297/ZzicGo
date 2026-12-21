@@ -57,3 +57,13 @@ input { accent-color: var(--accent); }
 .learning-daily-cs .eyebrow { color: #1e3043; }
 .learning-daily-cs #day-introduction { color: #1e3043; }
 .learning-daily-cs #day-introduction :is(.markdown, strong, h2, h3, h4) { color: #1e3043; }
+
+.question-library .library-content[hidden] { display: none; }
+#today-panel { gap: 0; }
+#today-question-list .question-list-item { background: #fff; }
+
+.library-tabs { display: flex; gap: 6px; }
+.library-tabs button { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+.library-tabs button[aria-pressed=true] { background: #eff6ff; color: var(--accent); border-color: #bfdbfe; }
+#today-question-list { align-self: stretch; }
+#today-record-status:empty { display: none; }
