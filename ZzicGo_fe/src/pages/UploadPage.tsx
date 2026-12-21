@@ -34,8 +34,11 @@ export default function UploadPage() {
 
     try {
       
+      const scope = window.ZzicGoActivity?.scope();
       await upload(participationId, images, content, visibility);
-      window.ZzicGoActivity?.complete("challenge");
+      if (scope === window.ZzicGoActivity?.scope()) {
+        window.ZzicGoActivity?.complete("challenge");
+      }
       // alert("업로드 완료!");
       navigate(PATH.Z1_MY_CHALLENGES);
     } catch (error: any) {

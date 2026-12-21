@@ -39,8 +39,14 @@
   let audioContext;
   let localRequest;
   let localSource;
-  const viewedKey = "interview.viewedQuestions";
-  const favoritesKey = "interview.favoriteQuestions";
+  const activityScope = window.ZzicGoActivity?.scope() ?? "guest";
+  const scopedKey = key => activityScope === "guest" ? key : `${key}:${activityScope}`;
+  const viewedKey = scopedKey("interview.viewedQuestions");
+  const favoritesKey = scopedKey("interview.favoriteQuestions");
+  window.addEventListener("storage", event => {
+    if ((event.key === "accessToken" || event.key === null)
+        && window.ZzicGoActivity?.scope() !== activityScope) location.reload();
+  });
   const viewed = readQuestionIds(viewedKey);
   const favorites = readQuestionIds(favoritesKey);
   const libraryRows = new Map();
@@ -59,6 +65,7 @@
   }
 
   function savePreference(key, value) {
+    if (activityScope === "unknown-session" || window.ZzicGoActivity?.scope() !== activityScope) return;
     try {
       window.localStorage.setItem(key, value);
     } catch {
@@ -371,7 +378,7 @@
     readQuestion(item.question);
   }
 
-  const todayQuestionsKey = () => `interview.questions:${window.ZzicGoActivity?.dateKey()}`;
+  const todayQuestionsKey = () => scopedKey(`interview.questions:${window.ZzicGoActivity?.dateKey()}`);
 
   function readTodayQuestions() {
     try {
