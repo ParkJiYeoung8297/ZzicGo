@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { useSocialLogin } from "../../hooks/useSocialLogin";
 import SocialButton from "../../components/auth/SocialButton";
 import { SiNaver} from "react-icons/si";
-import { RiKakaoTalkFill } from "react-icons/ri";
 // import { FcGoogle } from "react-icons/fc";
 
 
@@ -30,13 +29,13 @@ export default function SocialLoginPage() {
           onClick={() => handleSocialLogin("naver")}
         />
 
-        <SocialButton
+        {/* <SocialButton
           provider="kakao"
           text="카카오로 시작하기"
           bgColor="bg-[#FEE500] hover:bg-[#fada00]"
           icon={<RiKakaoTalkFill className="text-2xl" />}
           onClick={() => handleSocialLogin("kakao")}
-        />
+        /> */}
 
         <Link
           to="/cs"
