@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { useSocialLogin } from "../../hooks/useSocialLogin";
 import SocialButton from "../../components/auth/SocialButton";
 import { SiNaver} from "react-icons/si";
-import { RiKakaoTalkFill } from "react-icons/ri";
 // import { FcGoogle } from "react-icons/fc";
 
 
