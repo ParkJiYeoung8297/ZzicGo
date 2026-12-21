@@ -64,4 +64,7 @@ public interface UserRepository extends JpaRepository<User,Long> {
     @Modifying
     @Query("delete from NotificationSetting owned where owned.user.id = :userId")
     void deleteNotificationSettingsByUserId(@Param("userId") Long userId);
+    @Modifying
+    @Query("delete from DailyCsCompletion owned where owned.user.id = :userId")
+    void deleteDailyCsCompletionsByUserId(@Param("userId") Long userId);
 }

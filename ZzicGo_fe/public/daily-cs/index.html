@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script>if (window.parent === window) location.replace("/cs" + location.search + location.hash);</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="평일 아침 7시, 세 가지 질문으로 쌓는 CS 습관.">
 <title>Daily CS — 하루 세 질문</title>
 <link rel="stylesheet" href="./style.css">
 <script src="/activity.js" defer></script>
+<script src="./progress.js" defer></script>
 <script src="./analytics.js" defer></script><script src="./markdown.js" defer></script><script src="./config.js" defer></script><script src="./app.js" defer></script>
 <link rel="stylesheet" href="/learning-theme.css">
 <script>if (new URLSearchParams(location.search).get("embedded") === "1") document.documentElement.classList.add("learning-embedded");</script>
@@ -23,7 +25,7 @@
 <section id="day-review" class="review-card" aria-label="오늘의 핵심 복습" hidden></section>
 <button id="retry" class="retry" hidden>다시 불러오기</button>
 <aside class="feedback"><div><strong>함께 더 좋은 학습 공간을 만들어요</strong><p>문제나 사용 경험에 대한 의견을 들려주세요.</p></div><a href="https://forms.gle/QwQfFRSaxW1B96eb9" target="_blank" rel="noopener noreferrer" aria-label="의견 보내기 · 설문지 새 탭에서 열기">의견 보내기 <span aria-hidden="true">↗</span></a></aside>
-<p class="storage-note">♥ 풀이 체크는 이 브라우저에 저장돼요. 로그인 없이 누구나 공부할 수 있어요.</p>
+<p class="storage-note"></p>
 </section>
 </main><footer><a class="brand" href="./index.html">daily<span>cs</span></a><span>매일 조금씩, 내 것으로.</span></footer>
 </body></html>

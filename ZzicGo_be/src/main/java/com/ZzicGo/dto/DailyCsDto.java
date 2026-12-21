@@ -16,10 +16,10 @@ public final class DailyCsDto {
                     q.getUpdatedAt(), q.getPublishedAt(), q.isPublished());
         }
     }
-    public record DayView(Long id, LocalDate date, boolean generationCompleted, long heartCount,
+    public record DayView(Long id, LocalDate date, boolean generationCompleted,
                           LocalDateTime createdAt, LocalDateTime scheduledAt, String introduction, String review, List<QuestionView> questions) {
         public static DayView from(DailyCsDay day, List<QuestionView> questions) {
-            return new DayView(day.getId(), day.getDate(), day.isGenerationCompleted(), day.getHeartCount(),
+            return new DayView(day.getId(), day.getDate(), day.isGenerationCompleted(),
                     day.getCreatedAt(), day.getScheduledAt(), day.getIntroduction(), day.getReview(), questions);
         }
     }
