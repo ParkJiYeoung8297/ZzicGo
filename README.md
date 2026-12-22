@@ -1,70 +1,123 @@
-# ZzicGo
-“찍고 가자!” — 오늘 하루의 인증 한 컷.
+<p align="center">
+  <img src="ZzicGo_fe/public/logo.png" width="100" alt="ZzicGo 로고" />
+</p>
 
-오늘 하루의 ⭐️갓생 인증⭐️하는 서비스입니다.
+<h1 align="center">ZzicGo (찍고) · Version 2</h1>
+<p align="center"><strong>개발자 취업 준비를 위한 통합 학습 서비스</strong></p>
+<p align="center">오늘의 학습을 기록하고, 매일 CS를 공부하고, 면접을 연습해요.</p>
+<p align="center">
+  <a href="https://zzicgo.com/">서비스 바로가기</a> ·
+  <a href="https://zzicgo.com/cs">Daily CS</a> ·
+  <a href="https://zzicgo.com/learn/interview">인터뷰 연습</a> ·
+  <a href="https://github.com/ParkJiYeoung8297/ZzicGo/blob/fcda9926f5c28162764ff0c6079cad44124fcd41/README.md">Version 1</a>
+</p>
 
-<img src="https://velog.velcdn.com/images/wldud8297/post/45ddaa16-6029-4a1a-9659-90e379bdabee/image.png" width="60%"/>
+<p align="center">
+  <img src="docs/home-desktop.jpg" alt="찍고 V2 데스크톱 홈 화면" width="90%" />
+</p>
+<!-- 모바일 홈 화면 추가 예정 -->
 
+## 💡 Version 2 기획 배경
 
+친구들과 공부 인증 사진을 공유하던 경험에서 시작한 Version 1은 하루의 목표를 기록하고 인증하는 서비스였습니다.
 
-## 주제 선정:
-저는 친구들과 하루 1시간 공부 인증글을 올리는 스터디를 2023년 부터 해왔습니다.
-카톡방에 사진을 올리는 것으로 인증했는데, 내꺼만 따로 모아서 보고 싶다 라는 생각으로 아이디어를 떠올렸습니다.
+직접 개발자 취업을 준비하면서 공부 인증뿐 아니라 CS 이론을 꾸준히 학습하고, 실제 면접처럼 답변을 연습하는 공간이 필요하다고 느꼈습니다. Version 2에서는 기존 챌린지 기능을 유지하면서 **Daily CS와 인터뷰 연습을 하나의 서비스로 통합**했습니다.
 
-우테코 디스코드에서 많은 사람들이 1일 1솔, 오운완과 같은 챌린지를 파서 하루의 인증을 남기는 것을 보고
-자유롭게 나의 성장을 기록하는 서비스를 만들기로 결정했습니다.
+| Version 1 | Version 2 |
+| :--- | :--- |
+| 일상 및 목표 인증 | 개발자 취업 준비에 특화 |
+| 챌린지 참여 및 사진 인증 | 챌린지 + Daily CS + 인터뷰 연습 |
+| 모바일 중심 사용 경험 | 모바일·데스크톱 환경 지원 |
 
-더 자세한 것은 게시물 참고해주세요  ➡️ [[우테코] 오픈 미션 4주차 - 개발 홀로서기 도전 velog](https://velog.io/@wldud8297/%EC%9A%B0%ED%85%8C%EC%BD%94-%EC%98%A4%ED%94%88-%EB%AF%B8%EC%85%98-%EA%B0%9C%EB%B0%9C-%ED%99%80%EB%A1%9C%EC%84%9C%EA%B8%B0-%EB%8F%84%EC%A0%84)
+## 📱 서비스 소개
 
-(개발일지도 해당 블로그로 정리해서 추후 업로드 예정입니다!)
+### 1. 홈 — 오늘의 학습 기록
 
-## 서비스 소개
+- 이번 주 학습 활동과 완료 여부를 한눈에 확인할 수 있습니다.
+- 챌린지 인증, Daily CS, 인터뷰 질문을 홈에서 바로 시작할 수 있습니다.
+- CS 및 인터뷰 연습은 로그인 없이도 이용할 수 있습니다.
 
-### 1. 로그인
+### 2. 챌린지 인증하기
 
-아직 카카오톡 로그인이 불가능합니다❗️네이버 로그인으로 부탁드립니다!
+- 원하는 챌린지에 참여하고 학습 사진과 인증 글을 남길 수 있습니다.
+- 다른 참여자의 인증을 확인하거나 나만 보기로 기록할 수 있습니다.
+- 로그인 후 자신의 인증 기록을 관리할 수 있습니다.
 
-![](https://velog.velcdn.com/images/wldud8297/post/dcf87096-97dd-4b76-a837-185582dbf363/image.png)
+<!-- 모바일 챌린지 참여 및 인증방 이미지 추가 예정 -->
 
-### 2. 챌린지 추가
-메인 화면에서 챌린지 찾기를 들어가면 원하는 챌린지를 선택할 수 있습니다 😄
+### 3. Daily CS — 매일 세 가지 질문
 
-![](https://velog.velcdn.com/images/wldud8297/post/36559534-1d91-493e-b8b5-b935d574a0e5/image.png)
- 
-하트를 누르면 다시 챌린지에서 탈퇴할 수 있습니다.
+<p align="center"><img src="docs/cs-desktop.jpg" alt="Daily CS 데스크톱 학습 화면" width="90%" /></p>
+<!-- 모바일 Daily CS 이미지 추가 예정 -->
 
-<img src="https://velog.velcdn.com/images/wldud8297/post/2b9a86f2-6bc2-40fd-a4df-a7589a849c1a/image.png" width="60%">
+평일 오전 7시마다 공개되는 세 가지 CS 질문으로 매일 조금씩 기본기를 쌓을 수 있습니다.
 
-### 3. 챌린지 참여
-메인 화면에서 카메라 버튼을 누르면 오늘의 인증을 할 수 있습니다.  
-오늘의 인증을 완료하면 카메라가 ✅로 변합니다.
+- 자료구조, 알고리즘, 네트워크, 운영체제, 데이터베이스 등 다양한 주제
+- 모범 답안, 핵심 키워드, 실무 사례 및 예상 꼬리 질문
+- 날짜별 이전 문항 조회 및 풀이 완료 기록
+- 회원은 서버에, 비회원은 브라우저에 풀이 기록 저장
 
-- 한 챌린지당 하루에 1개 올릴 수 있습니다.
-- 사진은 최대 3개 올릴 수 있습니다.
-- 나만 보기(비공개)로 공유할 경우 다른 사람들은 볼 수 있습니다.
+[Daily CS 시작하기](https://zzicgo.com/cs)
 
-![](https://velog.velcdn.com/images/wldud8297/post/96a04747-6ee3-4875-b9de-ae6fcd7255e7/image.png)
+### 4. 인터뷰 질문 뽑기 — 실전처럼 말하기
 
-체크 표시를 누르면 오늘의 인증 기록을 삭제할 수 있습니다
+<p align="center"><img src="docs/interview-desktop.jpg" alt="인터뷰 질문 뽑기와 전체 질문 목록 데스크톱 화면" width="90%" /></p>
+<!-- 모바일 인터뷰 이미지 추가 예정 -->
 
-<img src="https://velog.velcdn.com/images/wldud8297/post/1a6a797b-c24e-4b83-a1d3-3728867e4453/image.png" width="60%">
+- 프로젝트 소개, 문제 해결, 기술적 의사결정, 협업, 회고에 대한 질문을 무작위로 뽑을 수 있습니다.
+- 음성 읽기 및 질문 가리기, 이미 나온 질문 제외 기능을 제공합니다.
+- 스톱워치로 답변 시간을 측정하고, 즐겨찾기와 오늘의 연습 기록을 확인할 수 있습니다.
+- Enter 키로 질문을 뽑고 Space 키로 스톱워치를 조작할 수 있습니다.
 
+[인터뷰 연습 시작하기](https://zzicgo.com/learn/interview)
 
-### 3. 챌린지 인증방
-메인 화면에서 챌린지를 누르면 다른 사람들과 공유된 챌린지 인증글을 확인할 수 있습니다.   
-- 공개와 나만 보기 옵션을 선택할 수 있습니다.
-- 공개는 공개로 포스트한 모든 게시물이 표시됩니다.
-- 나만 보기는 내가 올린 인증 게시물만 표시됩니다. 비공개는 위에 "🔒 비공개"가 표시됩니다.
+## ⚙️ 기술 스택
 
-<img src="https://velog.velcdn.com/images/wldud8297/post/375a508b-bbb4-4c9f-8b3f-07612ba2719b/image.png" >
+| 구분 | 기술 |
+| :--- | :--- |
+| Frontend | React, TypeScript, Vite, TanStack Query, PWA |
+| Backend | Java 21, Spring Boot 3.3, Spring Security, JPA, QueryDSL |
+| Database & Storage | MySQL, AWS S3 |
+| Infrastructure | AWS EC2, Nginx, GitHub Actions |
+| Monitoring | Grafana Cloud, Alloy, Loki, Prometheus, Spring Boot Actuator |
 
+## 🛠️ 기술적 개선
 
-### 4. 마이페이지
+### AI 기반 Daily CS 데이터 생성 및 적재
 
-메인 화면에서 프로필을 누르면 나의 정보 조회 및 수정을 할 수 있습니다.  
+반복적인 CS 콘텐츠 등록 작업을 줄이기 위해 AI 생성과 API 적재를 분리했습니다.
 
-- 생년월일, 이메일 주소는 수정 불가합니다!
-- 연타 기록 기능은 개발 중에 있습니다 추후에 추가하도록 하겠습니다.☺️
+```mermaid
+flowchart LR
+    A[AI 기반 CS 콘텐츠 생성] --> B[주간 데이터 수집 및 형식 검증]
+    B --> C[로컬 적재 작업]
+    C --> D[등록 API]
+    D --> E[(MySQL)]
+    E --> F[공개 예정일 오전 7시 제공]
+```
 
-<img src="https://velog.velcdn.com/images/wldud8297/post/837e9d53-ff4c-48e8-a938-ee4534674a00/image.png">
+- 회차별 멱등키와 저장 데이터 비교를 통해 동일 요청을 재처리해도 중복 등록되지 않도록 설계했습니다.
+- 회차와 공개일의 순서를 검증하고, 회차 정보와 세 문항을 하나의 트랜잭션으로 저장합니다.
+- 콘텐츠 적재 시점과 사용자 공개 시점을 분리했습니다.
 
+[Daily CS 콘텐츠 템플릿 및 문서](docs/daily-cs/README.md)
+
+### 관리자 페이지
+
+관리자 인증을 통해 회원 목록·상세 정보와 Daily CS 콘텐츠를 확인할 수 있도록 운영 기능을 분리했습니다. 회차별 데이터 상세 및 사용자 화면 미리보기를 제공하여 콘텐츠를 점검할 수 있습니다.
+
+### 모니터링
+
+구조화된 애플리케이션 로그와 요청 ID, Alloy 기반 로그·메트릭 수집을 통해 서비스 상태를 확인할 수 있도록 구성했습니다.
+
+- [모니터링 아키텍처](docs/monitoring/architecture.md)
+- [로그 규약](docs/monitoring/logging-convention.md)
+
+## 📚 개발 기록
+
+- [Version 1 README 및 개발 일지](https://github.com/ParkJiYeoung8297/ZzicGo/blob/fcda9926f5c28162764ff0c6079cad44124fcd41/README.md)
+- [Velog 개발 블로그](https://velog.io/@wldud8297)
+
+---
+
+<p align="center">오늘도 한 걸음, 찍고 가자!</p>
