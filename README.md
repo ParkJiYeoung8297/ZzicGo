@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/home-desktop.jpg" alt="찍고 V2 데스크톱 홈 화면" width="90%" />
+  <img src="docs/home-mobile.webp" alt="찍고 V2 모바일 홈 화면" width="24%" />
+  <img src="docs/home-desktop.jpg" alt="찍고 V2 데스크톱 홈 화면" width="72%" />
 </p>
-<!-- 모바일 홈 화면 추가 예정 -->
 
 ## 💡 Version 2 기획 배경
 
@@ -33,6 +33,13 @@
 
 ### 1. 홈 — 오늘의 학습 기록
 
+<table align="center">
+  <tr><td align="center" width="33%"><strong>챌린지 완료</strong></td><td align="center" width="33%"><strong>Daily CS 완료</strong></td><td align="center" width="33%"><strong>인터뷰 연습 완료</strong></td></tr>
+  <tr><td align="center"><img src="docs/progress-1-mobile.webp" alt="챌린지 완료" width="220" /></td><td align="center"><img src="docs/progress-2-mobile.webp" alt="Daily CS 완료" width="220" /></td><td align="center"><img src="docs/progress-3-mobile.webp" alt="인터뷰 연습 완료" width="220" /></td></tr>
+</table>
+
+하루의 세 가지 학습 활동을 하나씩 완료하면 홈의 주간 학습 현황에 반영됩니다.
+
 - 이번 주 학습 활동과 완료 여부를 한눈에 확인할 수 있습니다.
 - 챌린지 인증, Daily CS, 인터뷰 질문을 홈에서 바로 시작할 수 있습니다.
 - CS 및 인터뷰 연습은 로그인 없이도 이용할 수 있습니다.
@@ -43,12 +50,17 @@
 - 다른 참여자의 인증을 확인하거나 나만 보기로 기록할 수 있습니다.
 - 로그인 후 자신의 인증 기록을 관리할 수 있습니다.
 
-<!-- 모바일 챌린지 참여 및 인증방 이미지 추가 예정 -->
+<table align="center">
+  <tr><td align="center" width="50%"><strong>사진 및 학습 내용 인증</strong></td><td align="center" width="50%"><strong>나의 챌린지 기록</strong></td></tr>
+  <tr><td align="center"><img src="docs/challenge-upload-mobile.webp" alt="사진 및 학습 내용 인증" width="280" /></td><td align="center"><img src="docs/challenge-calendar-mobile.webp" alt="나의 챌린지 기록" width="280" /></td></tr>
+</table>
 
 ### 3. Daily CS — 매일 세 가지 질문
 
-<p align="center"><img src="docs/cs-desktop.jpg" alt="Daily CS 데스크톱 학습 화면" width="90%" /></p>
-<!-- 모바일 Daily CS 이미지 추가 예정 -->
+<table align="center">
+  <tr><td align="center" width="50%"><strong>오늘의 학습</strong></td><td align="center" width="50%"><strong>문제 및 답변 확인</strong></td></tr>
+  <tr><td align="center"><img src="docs/cs-intro-mobile.webp" alt="오늘의 학습" width="280" /></td><td align="center"><img src="docs/cs-question-mobile.webp" alt="문제 및 답변 확인" width="280" /></td></tr>
+</table>
 
 평일 오전 7시마다 공개되는 세 가지 CS 질문으로 매일 조금씩 기본기를 쌓을 수 있습니다.
 
@@ -57,19 +69,42 @@
 - 날짜별 이전 문항 조회 및 풀이 완료 기록
 - 회원은 서버에, 비회원은 브라우저에 풀이 기록 저장
 
+<details>
+<summary>데스크톱 화면 보기</summary>
+
+<p align="center"><img src="docs/cs-desktop.jpg" alt="Daily CS 데스크톱 학습 화면" width="95%" /></p>
+
+</details>
+
 [Daily CS 시작하기](https://zzicgo.com/cs)
 
 ### 4. 인터뷰 질문 뽑기 — 실전처럼 말하기
 
-<p align="center"><img src="docs/interview-desktop.jpg" alt="인터뷰 질문 뽑기와 전체 질문 목록 데스크톱 화면" width="90%" /></p>
-<!-- 모바일 인터뷰 이미지 추가 예정 -->
+<table align="center">
+  <tr><td align="center" width="33%"><strong>질문 뽑기 및 시간 측정</strong></td><td align="center" width="33%"><strong>전체 질문 및 즐겨찾기</strong></td><td align="center" width="33%"><strong>오늘의 연습 기록</strong></td></tr>
+  <tr><td align="center"><img src="docs/interview-question-mobile.webp" alt="질문 뽑기 및 시간 측정" width="220" /></td><td align="center"><img src="docs/interview-library-mobile.webp" alt="전체 질문 및 즐겨찾기" width="220" /></td><td align="center"><img src="docs/interview-history-mobile.webp" alt="오늘의 연습 기록" width="220" /></td></tr>
+</table>
 
 - 프로젝트 소개, 문제 해결, 기술적 의사결정, 협업, 회고에 대한 질문을 무작위로 뽑을 수 있습니다.
 - 음성 읽기 및 질문 가리기, 이미 나온 질문 제외 기능을 제공합니다.
 - 스톱워치로 답변 시간을 측정하고, 즐겨찾기와 오늘의 연습 기록을 확인할 수 있습니다.
 - Enter 키로 질문을 뽑고 Space 키로 스톱워치를 조작할 수 있습니다.
 
+<details>
+<summary>데스크톱 화면 보기</summary>
+
+<p align="center"><img src="docs/interview-desktop.jpg" alt="인터뷰 연습 데스크톱 화면" width="95%" /></p>
+
+</details>
+
 [인터뷰 연습 시작하기](https://zzicgo.com/learn/interview)
+
+### 5. 마이페이지 — 꾸준한 학습 기록
+
+<p align="center"><img src="docs/mypage-mobile.webp" alt="마이페이지 활동 통계 및 스트릭" width="280" /></p>
+
+- 연속 활동일과 총 활동일을 확인할 수 있습니다.
+- 최근 12주간의 활동 스트릭으로 꾸준한 학습을 시각적으로 확인할 수 있습니다.
 
 ## ⚙️ 기술 스택
 
