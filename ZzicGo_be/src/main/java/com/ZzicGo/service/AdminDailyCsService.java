@@ -1,6 +1,9 @@
 package com.ZzicGo.service;
 
+import com.ZzicGo.domain.cs.DailyCsDay;
+import com.ZzicGo.domain.cs.DailyCsQuestion;
 import com.ZzicGo.dto.AdminDailyCsDayResponse;
+import com.ZzicGo.dto.AdminDailyCsMarkdownUpdate;
 import com.ZzicGo.dto.AdminDailyCsPageResponse;
 import com.ZzicGo.dto.AdminDailyCsStatus;
 import com.ZzicGo.repository.AdminDailyCsRepository;
@@ -9,7 +12,10 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import com.ZzicGo.dto.AdminDailyCsDetailResponse;
 import com.ZzicGo.dto.DailyCsDto.QuestionView;
 import com.ZzicGo.global.CustomException;
@@ -25,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AdminDailyCsService {
     private static final Pattern DAY_NUMBER = Pattern.compile("(?im)^\\s*(?:\\*\\*)?DAY\\s+(\\d+)\\b");
+    private static final int MAX_MARKDOWN_LENGTH = 100_000;
     private final AdminDailyCsRepository repository;
     private final DailyCsQuestionRepository questions;
 
@@ -53,7 +60,39 @@ public class AdminDailyCsService {
 
     public AdminDailyCsDetailResponse getDay(Long id) {
         var day = repository.findById(id).orElseThrow(() -> new CustomException(GeneralErrorCode.NOT_FOUND_404));
+        return detail(day, questions.findByDayIdOrderByIdAsc(id));
+    }
+
+    @Transactional
+    public AdminDailyCsDetailResponse updateMarkdown(Long id, AdminDailyCsMarkdownUpdate input) {
+        var day = repository.findByIdForUpdate(id).orElseThrow(() -> new CustomException(GeneralErrorCode.NOT_FOUND_404));
+        validateMarkdown(input.introduction(), false);
+        validateMarkdown(input.review(), false);
+
         var rows = questions.findByDayIdOrderByIdAsc(id);
+        if (input.questions() != null) {
+            var remaining = rows.stream().collect(Collectors.toMap(DailyCsQuestion::getId, Function.identity()));
+            for (var edit : input.questions()) {
+                var row = edit == null ? null : remaining.remove(edit.id());
+                if (row == null) throw new CustomException(GeneralErrorCode.BAD_REQUEST_400);
+                validateMarkdown(edit.question(), true);
+                validateMarkdown(edit.answer(), true);
+                row.updateMarkdown(Objects.requireNonNullElse(edit.question(), row.getQuestion()),
+                        Objects.requireNonNullElse(edit.answer(), row.getAnswer()));
+            }
+        }
+        day.updateMarkdown(input.introduction(), input.review());
+        questions.flush();
+        return detail(day, rows);
+    }
+
+    private static void validateMarkdown(String markdown, boolean requireText) {
+        if (markdown != null && (markdown.length() > MAX_MARKDOWN_LENGTH || (requireText && markdown.isBlank()))) {
+            throw new CustomException(GeneralErrorCode.BAD_REQUEST_400);
+        }
+    }
+
+    private static AdminDailyCsDetailResponse detail(DailyCsDay day, List<DailyCsQuestion> rows) {
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
         var summary = new AdminDailyCsDayResponse(day.getId(), day.getDate(), day.getScheduledAt(),
                 day.isGenerationCompleted(), rows.size(), !day.isGenerationCompleted() ? AdminDailyCsStatus.DRAFT

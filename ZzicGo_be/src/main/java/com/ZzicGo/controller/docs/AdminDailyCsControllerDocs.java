@@ -2,6 +2,7 @@ package com.ZzicGo.controller.docs;
 
 import com.ZzicGo.dto.AdminDailyCsPageResponse;
 import com.ZzicGo.dto.AdminDailyCsDetailResponse;
+import com.ZzicGo.dto.AdminDailyCsMarkdownUpdate;
 import com.ZzicGo.dto.AdminDailyCsStatus;
 import com.ZzicGo.global.CustomResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,4 +28,14 @@ public interface AdminDailyCsControllerDocs {
     @ApiResponse(responseCode = "403", description = "관리자 권한 필요")
     @ApiResponse(responseCode = "404", description = "데이터 없음")
     CustomResponse<AdminDailyCsDetailResponse> getDay(@Parameter(description = "데이터 ID (DAY 회차 번호와 다름)") Long id);
+
+    @Operation(summary = "관리자 Daily CS Markdown 수정", description = "머리글, 바닥글, 문항의 질문과 답변을 한 트랜잭션에서 수정합니다. "
+            + "변경할 필드만 전달합니다. 머리글과 바닥글에는 빈 문자열을 허용하며, 문항은 이 회차에 속한 데이터 ID를 지정합니다.")
+    @ApiResponse(responseCode = "200", description = "수정 성공 및 저장된 회차 상세")
+    @ApiResponse(responseCode = "400", description = "잘못된 문항 ID, 빈 질문 또는 답변, Markdown 길이 초과")
+    @ApiResponse(responseCode = "401", description = "관리자 Google 로그인 세션 필요")
+    @ApiResponse(responseCode = "403", description = "관리자 권한 및 유효한 CSRF 토큰 필요")
+    @ApiResponse(responseCode = "404", description = "데이터 없음")
+    CustomResponse<AdminDailyCsDetailResponse> updateMarkdown(
+            @Parameter(description = "데이터 ID (DAY 회차 번호와 다름)") Long id, AdminDailyCsMarkdownUpdate input);
 }

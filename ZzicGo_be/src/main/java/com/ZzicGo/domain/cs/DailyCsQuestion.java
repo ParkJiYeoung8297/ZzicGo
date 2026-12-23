@@ -29,11 +29,16 @@ public class DailyCsQuestion extends BaseEntity {
         update(question, answer, publishedAt, published);
     }
     public void update(String question, String answer, LocalDateTime publishedAt, boolean published) {
-        this.question = question;
-        this.answer = answer;
+        updateMarkdown(question, answer);
         this.publishedAt = publishedAt;
         this.published = published;
     }
+
+    public void updateMarkdown(String question, String answer) {
+        this.question = question;
+        this.answer = answer;
+    }
+
     public boolean isVisibleAt(LocalDateTime now) {
         return day.isVisibleAt(now) && published && !publishedAt.isAfter(now);
     }
