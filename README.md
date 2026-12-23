@@ -6,14 +6,10 @@
 <p align="center"><strong>개발자 취업 준비를 위한 통합 학습 서비스</strong></p>
 <p align="center">오늘의 학습을 기록하고, 매일 CS를 공부하고, 면접을 연습해요.</p>
 <p align="center">
-  <a href="https://zzicgo.com/">서비스 바로가기</a> ·
-  <a href="https://zzicgo.com/cs">Daily CS</a> ·
-  <a href="https://zzicgo.com/learn/interview">인터뷰 연습</a> ·
-  <a href="https://github.com/ParkJiYeoung8297/ZzicGo/blob/fcda9926f5c28162764ff0c6079cad44124fcd41/README.md">Version 1</a>
+  <a href="https://zzicgo.com/">서비스 바로가기</a>
 </p>
 
 <p align="center">
-  <img src="docs/home-mobile.webp" alt="찍고 V2 모바일 홈 화면" width="24%" />
   <img src="docs/home-desktop.jpg" alt="찍고 V2 데스크톱 홈 화면" width="72%" />
 </p>
 
@@ -28,6 +24,8 @@
 | 일상 및 목표 인증 | 개발자 취업 준비에 특화 |
 | 챌린지 참여 및 사진 인증 | 챌린지 + Daily CS + 인터뷰 연습 |
 | 모바일 중심 사용 경험 | 모바일·데스크톱 환경 지원 |
+
+<a href="https://github.com/ParkJiYeoung8297/ZzicGo/blob/fcda9926f5c28162764ff0c6079cad44124fcd41/README.md">Version 1 Readme 보러가기</a>
 
 ## 📱 서비스 소개
 
@@ -76,8 +74,6 @@
 
 </details>
 
-[Daily CS 시작하기](https://zzicgo.com/cs)
-
 ### 4. 인터뷰 질문 뽑기 — 실전처럼 말하기
 
 <table align="center">
@@ -97,8 +93,6 @@
 
 </details>
 
-[인터뷰 연습 시작하기](https://zzicgo.com/learn/interview)
-
 ### 5. 마이페이지 — 꾸준한 학습 기록
 
 <p align="center"><img src="docs/mypage-mobile.webp" alt="마이페이지 활동 통계 및 스트릭" width="280" /></p>
@@ -116,42 +110,10 @@
 | Infrastructure | AWS EC2, Nginx, GitHub Actions |
 | Monitoring | Grafana Cloud, Alloy, Loki, Prometheus, Spring Boot Actuator |
 
-## 🛠️ 기술적 개선
-
-### AI 기반 Daily CS 데이터 생성 및 적재
-
-반복적인 CS 콘텐츠 등록 작업을 줄이기 위해 AI 생성과 API 적재를 분리했습니다.
-
-```mermaid
-flowchart LR
-    A[AI 기반 CS 콘텐츠 생성] --> B[주간 데이터 수집 및 형식 검증]
-    B --> C[로컬 적재 작업]
-    C --> D[등록 API]
-    D --> E[(MySQL)]
-    E --> F[공개 예정일 오전 7시 제공]
-```
-
-- 회차별 멱등키와 저장 데이터 비교를 통해 동일 요청을 재처리해도 중복 등록되지 않도록 설계했습니다.
-- 회차와 공개일의 순서를 검증하고, 회차 정보와 세 문항을 하나의 트랜잭션으로 저장합니다.
-- 콘텐츠 적재 시점과 사용자 공개 시점을 분리했습니다.
-
-[Daily CS 콘텐츠 템플릿 및 문서](docs/daily-cs/README.md)
-
-### 관리자 페이지
-
-관리자 인증을 통해 회원 목록·상세 정보와 Daily CS 콘텐츠를 확인할 수 있도록 운영 기능을 분리했습니다. 회차별 데이터 상세 및 사용자 화면 미리보기를 제공하여 콘텐츠를 점검할 수 있습니다.
-
-### 모니터링
-
-구조화된 애플리케이션 로그와 요청 ID, Alloy 기반 로그·메트릭 수집을 통해 서비스 상태를 확인할 수 있도록 구성했습니다.
-
-- [모니터링 아키텍처](docs/monitoring/architecture.md)
-- [로그 규약](docs/monitoring/logging-convention.md)
-
 ## 📚 개발 기록
 
 - [Version 1 README 및 개발 일지](https://github.com/ParkJiYeoung8297/ZzicGo/blob/fcda9926f5c28162764ff0c6079cad44124fcd41/README.md)
-- [Velog 개발 블로그](https://velog.io/@wldud8297)
+- [[ZzicGo] AWS 계정 A에서 B로 EC2 옮기기](https://velog.io/@wldud8297/ZzicGo-AWS-%EA%B3%84%EC%A0%95-A%EC%97%90%EC%84%9C-B%EB%A1%9C-EC2-%EC%98%AE%EA%B8%B0%EA%B8%B0)
 
 ---
 
