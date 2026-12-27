@@ -173,6 +173,7 @@
 .admin-confirm { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; padding: 0 22px 18px; }
 .admin-confirm p { flex-basis: 100%; font-size: 14px; }
 .admin-shell .admin-primary-button,
+.admin-shell .admin-save-button,
 .admin-shell .admin-danger-button,
 .admin-shell .admin-secondary-button { display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 9px; padding: 9px 14px; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .admin-shell .admin-primary-button { color: #fff; background: #245ac6; }
@@ -180,6 +181,9 @@
 .admin-shell .admin-danger-button { color: #a12645; background: #ffedf1; }
 .admin-shell .admin-danger-button:hover { background: #ffdde5; }
 .admin-shell .admin-secondary-button { color: #44546a; background: #eef2f7; }
+.admin-shell .admin-save-button { color: #fff; background: #16724d; }
+.admin-shell .admin-save-button:hover { background: #125c40; }
+.admin-shell .admin-save-button:disabled { opacity: .65; cursor: wait; }
 .admin-shell button:focus-visible { outline: 2px solid #3975e9; outline-offset: 3px; }
 .admin-cs-preview { display: block; width: 100%; height: 78dvh; border: 1px solid var(--admin-line); border-radius: 15px; background: #fff; }
 
@@ -263,7 +267,12 @@
 
 .admin-detail-fields .admin-data-topics { min-width: 0; }
 
-/* Daily CS detail: read-only Markdown source. */
+.admin-cs-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-cs-save-error { margin-bottom: 14px; color: #a12645; font-size: 14px; }
+.admin-cs-editor { display: grid; gap: 7px; color: var(--admin-ink); font-size: 14px; font-weight: 650; }
+.admin-cs-editor + .admin-cs-editor { margin-top: 16px; }
+.admin-cs-editor textarea { width: 100%; resize: vertical; background: #fff; font-weight: 400; }
+.admin-cs-editor textarea:focus-visible { outline: 2px solid var(--admin-blue); outline-offset: 2px; }
 .admin-cs-content-card .admin-card-heading { border-bottom: 1px solid var(--admin-line); padding-block: 17px; }
 .admin-cs-content-body { padding: 22px; min-width: 0; }
 .admin-cs-section-toggle > summary { cursor: pointer; list-style: none; border-radius: 17px; }

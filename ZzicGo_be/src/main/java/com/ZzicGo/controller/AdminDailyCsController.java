@@ -3,6 +3,7 @@ package com.ZzicGo.controller;
 import com.ZzicGo.controller.docs.AdminDailyCsControllerDocs;
 import com.ZzicGo.dto.AdminDailyCsPageResponse;
 import com.ZzicGo.dto.AdminDailyCsDetailResponse;
+import com.ZzicGo.dto.AdminDailyCsMarkdownUpdate;
 import com.ZzicGo.dto.AdminDailyCsStatus;
 import com.ZzicGo.global.CustomResponse;
 import com.ZzicGo.service.AdminDailyCsService;
@@ -26,6 +27,13 @@ public class AdminDailyCsController implements AdminDailyCsControllerDocs {
     @GetMapping("/{id}")
     public CustomResponse<AdminDailyCsDetailResponse> getDay(@PathVariable Long id) {
         return CustomResponse.ok(service.getDay(id));
+    }
+
+    @Override
+    @PatchMapping("/{id}")
+    public CustomResponse<AdminDailyCsDetailResponse> updateMarkdown(@PathVariable Long id,
+            @RequestBody AdminDailyCsMarkdownUpdate input) {
+        return CustomResponse.ok(service.updateMarkdown(id, input));
     }
 
     @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)

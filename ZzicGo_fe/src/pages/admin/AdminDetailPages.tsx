@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { HiOutlineArrowLeft, HiOutlineExclamationTriangle, HiOutlineEye, HiOutlineXMark } from "react-icons/hi2";
+import { HiOutlineArrowLeft, HiOutlineCheck, HiOutlineExclamationTriangle, HiOutlineEye, HiOutlinePencilSquare, HiOutlineXMark } from "react-icons/hi2";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, type To } from "react-router-dom";
 import { PATH } from "../../constants/paths";
 import type { AdminOutlet } from "./AdminLayout";
 import type { AdminMember } from "./adminMembers";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminSessionExpiredError } from "../../api/adminAuth";
 import AdminCsContent from "./AdminCsContent";
-import { AdminDailyCsNotFoundError, adminDailyCsStatusLabels, fetchAdminDailyCsDay } from "../../api/adminDailyCs";
+import {
+  AdminDailyCsNotFoundError, adminDailyCsStatusLabels, fetchAdminDailyCsDay, updateAdminDailyCsMarkdown,
+  type AdminDailyCsDetail, type AdminDailyCsMarkdownUpdate,
+} from "../../api/adminDailyCs";
 
 function DetailHeading({ backTo, backLabel, title, action }: {
   backTo: To;
@@ -164,7 +167,7 @@ function useAdminDataDetail() {
   const id = Number(dayId);
   const validId = Number.isSafeInteger(id) && id > 0;
   const query = useQuery({
-    queryKey: ["admin-daily-cs-detail", id],
+    queryKey: adminDataDetailKey(id),
     queryFn: ({ signal }) => fetchAdminDailyCsDay(id, signal),
     enabled: validId,
     retry: false,
@@ -174,6 +177,10 @@ function useAdminDataDetail() {
     if (query.error instanceof AdminSessionExpiredError) navigate(PATH.ADMIN_LOGIN, { replace: true });
   }, [query.error, navigate]);
   return { ...query, validId };
+}
+
+function adminDataDetailKey(id: number) {
+  return ["admin-daily-cs-detail", id] as const;
 }
 
 function DataDetailStatus({ query, backTo }: { query: ReturnType<typeof useAdminDataDetail>; backTo: To }) {
@@ -195,18 +202,56 @@ export function AdminDataDetailPage() {
   const { state } = useLocation();
   const backTo = { pathname: PATH.ADMIN_DATA, search: state?.listSearch ?? "" };
   const query = useAdminDataDetail();
-  if (!query.validId || !query.data || query.error) return <DataDetailStatus query={query} backTo={backTo} />;
-  const { summary: day, introduction, questions, review } = query.data;
+  if (!query.validId || !query.data) return <DataDetailStatus query={query} backTo={backTo} />;
+  return <AdminDataDetail key={query.data.summary.id} data={query.data} backTo={backTo} />;
+}
+
+function AdminDataDetail({ data, backTo }: { data: AdminDailyCsDetail; backTo: To }) {
+  const { summary: day, introduction, questions, review } = data;
   const title = day.day === null ? "Daily CS · 회차 미등록" : `Daily CS · Day ${day.day}`;
   const status = adminDailyCsStatusLabels[day.status];
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<AdminDailyCsMarkdownUpdate | null>(null);
+  const save = useMutation({
+    mutationFn: (update: AdminDailyCsMarkdownUpdate) => updateAdminDailyCsMarkdown(day.id, update),
+    onSuccess: async (updated) => {
+      const detailKey = adminDataDetailKey(day.id);
+      await queryClient.cancelQueries({ queryKey: detailKey });
+      queryClient.setQueryData(detailKey, updated);
+      void queryClient.invalidateQueries({ queryKey: ["admin-daily-cs-days"] });
+      setDraft(null);
+    },
+  });
+
+  function editOrSave() {
+    if (!draft) {
+      save.reset();
+      setDraft({});
+    } else if (Object.keys(draft).length === 0) {
+      setDraft(null);
+    } else {
+      save.mutate(draft);
+    }
+  }
+
   return (
     <>
       <DetailHeading backTo={backTo} backLabel="데이터 목록" title={title}
         action={
-          <Link className="admin-primary-button" to={`${PATH.ADMIN_DATA}/${day.id}/preview`} target="_blank" rel="noopener" onClick={openPreviewWindow}>
-            <HiOutlineEye aria-hidden="true" /> 미리보기 <span className="sr-only">(새 창)</span>
-          </Link>
+          <div className="admin-cs-detail-actions">
+            <Link className="admin-primary-button" to={`${PATH.ADMIN_DATA}/${day.id}/preview`} target="_blank" rel="noopener" onClick={openPreviewWindow}>
+              <HiOutlineEye aria-hidden="true" /> 미리보기 <span className="sr-only">(새 창)</span>
+            </Link>
+            <button type="button" className={draft ? "admin-save-button" : "admin-secondary-button"}
+              disabled={save.isPending} onClick={editOrSave}>
+              {draft ? <HiOutlineCheck aria-hidden="true" /> : <HiOutlinePencilSquare aria-hidden="true" />}
+              {save.isPending ? "저장 중…" : draft ? "수정 완료" : "수정하기"}
+            </button>
+          </div>
         } />
+      {save.isError && <p className="admin-cs-save-error" role="alert">
+        {save.error instanceof AdminSessionExpiredError ? "관리자 세션이 만료됐어요. 다시 로그인해 주세요." : save.error.message}
+      </p>}
       <div className="admin-detail-stack">
         <section className="admin-card">
           <div className="admin-card-heading"><h2>회차 정보</h2></div>
@@ -221,7 +266,12 @@ export function AdminDataDetailPage() {
             ["상태", <span className="admin-status" data-status={status}>{status}</span>],
           ]} />
         </section>
-        <AdminCsContent key={day.id} introduction={introduction} questions={questions} review={review} />
+        <AdminCsContent introduction={introduction} questions={questions} review={review}
+          editor={draft ? {
+            draft,
+            pending: save.isPending,
+            onChange: (update) => setDraft((current) => current ? { ...current, ...update } : current),
+          } : undefined} />
       </div>
     </>
   );

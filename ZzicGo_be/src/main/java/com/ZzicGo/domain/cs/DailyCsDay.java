@@ -39,6 +39,12 @@ public class DailyCsDay {
         this.createdAt = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
     }
     public void setGenerationCompleted(boolean completed) { this.generationCompleted = completed; }
+
+    public void updateMarkdown(String introduction, String review) {
+        if (introduction != null) this.introduction = introduction;
+        if (review != null) this.review = review;
+    }
+
     public boolean isVisibleAt(LocalDateTime now) {
         return generationCompleted && !scheduledAt.isAfter(now);
     }

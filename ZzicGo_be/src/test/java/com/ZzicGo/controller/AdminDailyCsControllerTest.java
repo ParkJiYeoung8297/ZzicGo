@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 import com.ZzicGo.config.AdminSecurityConfig;
 import com.ZzicGo.config.AdminSessionAuthorization;
@@ -18,6 +20,10 @@ import com.ZzicGo.domain.user.Status;
 import com.ZzicGo.domain.user.User;
 import com.ZzicGo.dto.AdminDailyCsPageResponse;
 import com.ZzicGo.dto.AdminDailyCsDayResponse;
+import com.ZzicGo.dto.AdminDailyCsDetailResponse;
+import com.ZzicGo.dto.AdminDailyCsMarkdownUpdate;
+import com.ZzicGo.dto.AdminDailyCsStatus;
+import com.ZzicGo.dto.DailyCsDto.QuestionView;
 import com.ZzicGo.repository.UserRepository;
 import com.ZzicGo.service.AdminDailyCsService;
 import com.ZzicGo.service.UserService;
@@ -38,6 +44,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -80,7 +87,7 @@ class AdminDailyCsControllerTest {
         when(users.findByProviderAndProviderId(Provider.GOOGLE, "admin-test"))
                 .thenReturn(Optional.of(User.builder().providerId("admin-test").role(Role.ADMIN).status(Status.ACTIVE).build()));
         AdminDailyCsDayResponse user = new AdminDailyCsDayResponse(7L, java.time.LocalDate.of(2026, 12, 14),
-                LocalDateTime.of(2026, 12, 14, 7, 0), true, 3, com.ZzicGo.dto.AdminDailyCsStatus.PUBLISHED, 44, List.of("불변 객체", "HTTP 캐시", "프록시"));
+                LocalDateTime.of(2026, 12, 14, 7, 0), true, 3, AdminDailyCsStatus.PUBLISHED, 44, List.of("불변 객체", "HTTP 캐시", "프록시"));
         when(adminDailyCsService.getDays(1, 10, null)).thenReturn(new AdminDailyCsPageResponse(List.of(user), 1, 10, 11, 2));
 
         MockHttpServletResponse response = mvc.perform(get("/api/z1/admin/cs/days").param("page", "1").param("size", "10")
@@ -152,10 +159,10 @@ class AdminDailyCsControllerTest {
     void forwardsStatusFilter() throws Exception {
         when(users.findByProviderAndProviderId(Provider.GOOGLE, "admin-test"))
                 .thenReturn(Optional.of(User.builder().providerId("admin-test").role(Role.ADMIN).status(Status.ACTIVE).build()));
-        var status = com.ZzicGo.dto.AdminDailyCsStatus.DRAFT;
+        AdminDailyCsStatus status = AdminDailyCsStatus.DRAFT;
         when(adminDailyCsService.getDays(0, 20, status))
                 .thenReturn(new AdminDailyCsPageResponse(List.of(), 0, 20, 0, 0));
-        var response = mvc.perform(get("/api/z1/admin/cs/days").param("status", "DRAFT").with(adminSession()))
+        MockHttpServletResponse response = mvc.perform(get("/api/z1/admin/cs/days").param("status", "DRAFT").with(adminSession()))
                 .andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(200);
         verify(adminDailyCsService).getDays(0, 20, status);
@@ -165,7 +172,7 @@ class AdminDailyCsControllerTest {
     void rejectsInvalidStatus() throws Exception {
         when(users.findByProviderAndProviderId(Provider.GOOGLE, "admin-test"))
                 .thenReturn(Optional.of(User.builder().providerId("admin-test").role(Role.ADMIN).status(Status.ACTIVE).build()));
-        var response = mvc.perform(get("/api/z1/admin/cs/days").param("status", "INVALID").with(adminSession()))
+        MockHttpServletResponse response = mvc.perform(get("/api/z1/admin/cs/days").param("status", "INVALID").with(adminSession()))
                 .andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(400);
         verifyNoInteractions(adminDailyCsService);
@@ -175,15 +182,15 @@ class AdminDailyCsControllerTest {
     void returnsRealDetailByDatabaseId() throws Exception {
         when(users.findByProviderAndProviderId(Provider.GOOGLE, "admin-test"))
                 .thenReturn(Optional.of(User.builder().providerId("admin-test").role(Role.ADMIN).status(Status.ACTIVE).build()));
-        var summary = new AdminDailyCsDayResponse(7L, java.time.LocalDate.of(2026, 12, 14),
-                LocalDateTime.of(2026, 12, 14, 7, 0), true, 1, com.ZzicGo.dto.AdminDailyCsStatus.PUBLISHED,
+        AdminDailyCsDayResponse summary = new AdminDailyCsDayResponse(7L, java.time.LocalDate.of(2026, 12, 14),
+                LocalDateTime.of(2026, 12, 14, 7, 0), true, 1, AdminDailyCsStatus.PUBLISHED,
                 44, List.of("HTTP 캐시"));
-        var question = new com.ZzicGo.dto.DailyCsDto.QuestionView(12L, "실제 질문", "실제 답변", null, null, null, false);
+        QuestionView question = new QuestionView(12L, "실제 질문", "실제 답변", null, null, null, false);
         when(adminDailyCsService.getDay(7L)).thenReturn(new com.ZzicGo.dto.AdminDailyCsDetailResponse(
                 summary, "소개", "복습", List.of(question)));
-        var response = mvc.perform(get("/api/z1/admin/cs/days/7").with(adminSession())).andReturn().getResponse();
+        MockHttpServletResponse response = mvc.perform(get("/api/z1/admin/cs/days/7").with(adminSession())).andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(200);
-        var result = objectMapper.readTree(response.getContentAsByteArray()).path("result");
+        JsonNode result = objectMapper.readTree(response.getContentAsByteArray()).path("result");
         assertThat(result.path("summary").path("day").asInt()).isEqualTo(44);
         assertThat(result.path("questions").get(0).path("answer").asText()).isEqualTo("실제 답변");
         verify(adminDailyCsService).getDay(7L);
@@ -191,7 +198,7 @@ class AdminDailyCsControllerTest {
 
     @Test
     void detailRequiresAdminSession() throws Exception {
-        var response = mvc.perform(get("/api/z1/admin/cs/days/7")).andReturn().getResponse();
+        MockHttpServletResponse response = mvc.perform(get("/api/z1/admin/cs/days/7")).andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(401);
         verifyNoInteractions(adminDailyCsService);
     }
@@ -201,8 +208,34 @@ class AdminDailyCsControllerTest {
         when(users.findByProviderAndProviderId(Provider.GOOGLE, "admin-test"))
                 .thenReturn(Optional.of(User.builder().providerId("admin-test").role(Role.ADMIN).status(Status.ACTIVE).build()));
         when(adminDailyCsService.getDay(7L)).thenThrow(new com.ZzicGo.global.CustomException(com.ZzicGo.global.GeneralErrorCode.NOT_FOUND_404));
-        var response = mvc.perform(get("/api/z1/admin/cs/days/7").with(adminSession())).andReturn().getResponse();
+        MockHttpServletResponse response = mvc.perform(get("/api/z1/admin/cs/days/7").with(adminSession())).andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(404);
+    }
+
+    @Test
+    void updatesMarkdownWithAdminSessionAndCsrfToken() throws Exception {
+        when(users.findByProviderAndProviderId(Provider.GOOGLE, "admin-test"))
+                .thenReturn(Optional.of(User.builder().providerId("admin-test").role(Role.ADMIN).status(Status.ACTIVE).build()));
+        AdminDailyCsMarkdownUpdate input = new AdminDailyCsMarkdownUpdate("# 소개\n**DAY 46**", null, null);
+        when(adminDailyCsService.updateMarkdown(7L, input))
+                .thenReturn(new AdminDailyCsDetailResponse(null, input.introduction(), null, List.of()));
+
+        MockHttpServletResponse response = mvc.perform(patch("/api/z1/admin/cs/days/7").with(adminSession()).with(csrf().asHeader())
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(input)))
+                .andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(objectMapper.readTree(response.getContentAsByteArray()).path("result").path("introduction").asText())
+                .isEqualTo(input.introduction());
+        verify(adminDailyCsService).updateMarkdown(7L, input);
+    }
+
+    @Test
+    void refusesMarkdownUpdateWithoutCsrfToken() throws Exception {
+        MockHttpServletResponse response = mvc.perform(patch("/api/z1/admin/cs/days/7").with(adminSession())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(403);
+        verifyNoInteractions(adminDailyCsService);
     }
 
     private RequestPostProcessor adminSession() {
