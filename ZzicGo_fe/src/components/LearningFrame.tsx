@@ -1,3 +1,4 @@
+import apiClient from '../api/apiClient';
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getCsDayProgress, setCsCompletion } from '../api/dailyCsProgress';
@@ -7,6 +8,32 @@ export default function LearningFrame({ title, source }: { title: string; source
   const { search } = useLocation();
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
+    if (source === '/interview/index.html') {
+      // The iframe may open a question and immediately reset. Preserve click order.
+      let pending = Promise.resolve();
+      const record = (event: MessageEvent) => {
+        if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return;
+        const { data, ports } = event;
+        const reply = ports[0];
+        if (data?.type !== 'zzicgo:interview-practice' || !reply) return;
+        const validQuestion = Number.isSafeInteger(data.questionId) && data.questionId > 0;
+        if (data.action !== 'reset' && (data.action !== 'open' || !validQuestion)) return;
+        pending = pending.then(async () => {
+          try {
+            if (!getAccessToken() || data.scope !== window.ZzicGoActivity?.scope()) throw new Error('Session changed');
+            if (data.action === 'reset') await apiClient.delete('/api/z1/interview/me/today');
+            else await apiClient.put(`/api/z1/interview/me/questions/${data.questionId}`);
+            reply.postMessage({ ok: true });
+          } catch {
+            reply.postMessage({ ok: false });
+          } finally {
+            reply.close();
+          }
+        });
+      };
+      window.addEventListener('message', record);
+      return () => window.removeEventListener('message', record);
+    }
     if (source !== '/daily-cs/index.html') return;
     const receive = async (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return;

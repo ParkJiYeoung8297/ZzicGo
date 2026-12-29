@@ -23,4 +23,7 @@ public class InterviewQuestion {
 
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder;
+
+    @Column(name = "is_viewed", nullable = false)
+    private boolean viewed = true;
 }
