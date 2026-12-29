@@ -357,7 +357,30 @@
     showQuestion(pool[Math.floor(Math.random() * pool.length)]);
   }
 
+  const member = activityScope !== "guest";
+  let resetting = false;
+
+  function requestPractice(action, questionId) {
+    return new Promise((resolve, reject) => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => {
+        channel.port1.close();
+        reject(new Error("timeout"));
+      }, 20000);
+      channel.port1.onmessage = event => {
+        clearTimeout(timer);
+        channel.port1.close();
+        if (event.data?.ok) resolve();
+        else reject(new Error("request failed"));
+      };
+      window.parent.postMessage({
+        type: "zzicgo:interview-practice", action, questionId, scope: activityScope,
+      }, location.origin, [channel.port2]);
+    });
+  }
+
   function showQuestion(item) {
+    if (resetting) return;
     selectedId = String(item.id);
     renderQuestionVisibility();
     if (!viewed.has(selectedId)) {
@@ -374,6 +397,12 @@
     const record = readTodayQuestions().filter(question => String(question.id) !== selectedId);
     savePreference(todayQuestionsKey(), JSON.stringify([{ ...item, openedAt: new Date().toISOString() }, ...record]));
     window.ZzicGoActivity?.complete("interview");
+    if (member) {
+      void requestPractice("open", Number(item.id)).catch(() => {
+        $("practice-error").hidden = false;
+        $("practice-error").textContent = "질문 기록을 서버에 저장하지 못했어요. 연결을 확인한 뒤 질문을 다시 열어 주세요.";
+      });
+    }
     updateTodayRecord();
     readQuestion(item.question);
   }
@@ -398,7 +427,7 @@
     const completed = activity?.read()[activity.dateKey()]?.includes("interview") ?? false;
     const record = readTodayQuestions();
     $("today-record-status").textContent = `완료된 질문 ${record.length}개`;
-    $("reset-today").disabled = !completed && record.length === 0;
+    $("reset-today").disabled = resetting || (!member && !completed && record.length === 0);
     const visible = $("today-favorites-only").checked
       ? record.filter(item => favorites.has(String(item.id))) : record;
     $("today-question-list").replaceChildren(...visible.map(item => {
@@ -441,10 +470,23 @@
   $("questions-tab").addEventListener("click", () => selectLibraryView(false));
 
   drawButton.addEventListener("click", draw);
-  $("reset-today").addEventListener("click", () => {
-    savePreference(todayQuestionsKey(), "[]");
-    window.ZzicGoActivity?.remove("interview");
-    updateTodayRecord();
+  $("reset-today").addEventListener("click", async () => {
+    if (resetting) return;
+    resetting = true;
+    $("reset-today").disabled = true;
+    try {
+      if (member) await requestPractice("reset");
+      if (window.ZzicGoActivity?.scope() !== activityScope) return;
+      savePreference(todayQuestionsKey(), "[]");
+      window.ZzicGoActivity?.remove("interview");
+      $("practice-error").hidden = true;
+    } catch {
+      $("practice-error").hidden = false;
+      $("practice-error").textContent = "오늘 기록을 초기화하지 못했어요. 연결을 확인하고 다시 시도해 주세요.";
+    } finally {
+      resetting = false;
+      updateTodayRecord();
+    }
   });
   replayButton.addEventListener("click", () => readQuestion(questionEl.textContent));
   toggleQuestionButton.addEventListener("click", () => {
